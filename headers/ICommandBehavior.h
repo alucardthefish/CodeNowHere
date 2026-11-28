@@ -30,6 +30,7 @@ class ICommandBehavior
     std::string dataPath;
     int year;
     bool hasCopyRight;
+    std::string copyRightHolder;
     std::vector<std::string> fileNames;
     std::string bunchExt;
     int numOfFiles;

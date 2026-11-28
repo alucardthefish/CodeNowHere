@@ -44,6 +44,11 @@ class Helper {
     static string getExtension(const string& fileName);
     static string getNameOfFile(const string& fileName);
     static void replaceClassName(string& className, const string& fileName);
+    // Builds the copyright line. If holderOrLine contains {year} it is used as the whole
+    // line with {year} replaced; otherwise "Copyright (C) <year> <holder>. All rights reserved."
+    static string buildCopyrightLine(int year, const string& holderOrLine);
+    // Returns the CNH_COPYRIGHT environment variable, or "" when unset or empty.
+    static string getEnvCopyrightHolder();
     static bool RequireHeaderAssistance(const string& fileName, string &initCommentChar, string &finalCommentChar);
 };
 

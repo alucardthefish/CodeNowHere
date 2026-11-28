@@ -136,7 +136,9 @@ TEST_P(ICommandBehaviorTest, LoadArgsToCNHEngine) {
     EXPECT_EQ(behavior_->engine.GetValue("cnh_name"), "Test Author");
     EXPECT_EQ(behavior_->engine.GetValue("cnh_date"), "2025-03-09");
     EXPECT_EQ(behavior_->engine.GetValue("cnh_description"), "Test Description");
-    EXPECT_EQ(behavior_->engine.GetValue("cnh_has_copyright"), "Copyright (C) 2025 Test Author. All rights reserved.");
+    // year is refreshed from the clock by loadArgsToCNHEngine, so build the expectation from it
+    EXPECT_EQ(behavior_->engine.GetValue("cnh_has_copyright"),
+              "Copyright (C) " + std::to_string(behavior_->year) + " Test Author. All rights reserved.");
     EXPECT_EQ(behavior_->engine.GetValue("cnh_comment"), "//");
     EXPECT_EQ(behavior_->engine.GetValue("cnh_comment_closure"), "*/");
 }
@@ -162,7 +164,8 @@ TEST_P(ICommandBehaviorTest, WriteFile) {
     std::string py_author = "# Author: Anderson";
     std::string py_created = "# Created: ";
     std::string py_description = "# Description: Test Description 2";
-    std::string py_copyright = "# Copyright (C) 2025 Anderson. All rights reserved.";
+    // year is refreshed from the clock by WriteFile, so build the expectation from it
+    std::string py_copyright = "# Copyright (C) " + std::to_string(behavior_->year) + " Anderson. All rights reserved.";
     std::string py_main_1 = "def main():";
     std::string py_main_2 = "    print(\"Hello World!\")";
     std::string py_main_3 = "if __name__ == \"__main__\":";
@@ -214,6 +217,89 @@ TEST_P(ICommandBehaviorTest, WriteFile) {
 
     // Clean up the temporary files
     std::remove("testfile.py");
+}
+
+// Portable helpers to set/unset the CNH_COPYRIGHT environment variable in tests
+void setCopyrightEnv(const char* value) {
+#ifdef _WIN32
+    _putenv_s("CNH_COPYRIGHT", value);
+#else
+    setenv("CNH_COPYRIGHT", value, 1);
+#endif
+}
+
+void unsetCopyrightEnv() {
+#ifdef _WIN32
+    _putenv_s("CNH_COPYRIGHT", "");
+#else
+    unsetenv("CNH_COPYRIGHT");
+#endif
+}
+
+TEST_P(ICommandBehaviorTest, OptionThisWithCustomCopyrightHolder) {
+    unsetCopyrightEnv();
+    cnh::arguments testArgs = cnh::initForOptionThis("sample.test", "Joe", "No desc", false, "Acme Corp");
+    behavior_->feed(testArgs);
+    EXPECT_TRUE(behavior_->hasCopyRight);
+    EXPECT_EQ("Acme Corp", behavior_->copyRightHolder);
+}
+
+TEST_P(ICommandBehaviorTest, CopyrightHolderDefaultsToAuthor) {
+    unsetCopyrightEnv();
+    cnh::arguments testArgs = cnh::initForOptionThese({"a.py"}, "Mike", true);
+    behavior_->feed(testArgs);
+    EXPECT_TRUE(behavior_->hasCopyRight);
+    EXPECT_EQ("Mike", behavior_->copyRightHolder);
+}
+
+TEST_P(ICommandBehaviorTest, CopyrightHolderFromEnvVar) {
+    setCopyrightEnv("Env Corp");
+    cnh::arguments crArgs = cnh::initForOptionBunch(2, ".py", "Donald", true);
+    behavior_->feed(crArgs);
+    EXPECT_TRUE(behavior_->hasCopyRight);
+    EXPECT_EQ("Env Corp", behavior_->copyRightHolder);
+
+    // --crs overrides the environment variable
+    cnh::arguments crsArgs = cnh::initForOptionBunch(2, ".py", "Donald", false, "Cli Corp");
+    behavior_->feed(crsArgs);
+    EXPECT_EQ("Cli Corp", behavior_->copyRightHolder);
+
+    // The environment variable alone does not enable the copyright line
+    cnh::arguments noCrArgs = cnh::initForOptionBunch(2, ".py", "Donald", false);
+    behavior_->feed(noCrArgs);
+    EXPECT_FALSE(behavior_->hasCopyRight);
+    unsetCopyrightEnv();
+}
+
+TEST_P(ICommandBehaviorTest, LoadArgsToCNHEngineWithCustomHolder) {
+    behavior_->fileName = "testfile.txt";
+    behavior_->author = "Test Author";
+    behavior_->hasCopyRight = true;
+    behavior_->copyRightHolder = "Acme Corp";
+    behavior_->loadArgsToCNHEngine();
+    // loadArgsToCNHEngine sets year from the clock, so compare against that year
+    std::string expected = "Copyright (C) " + std::to_string(behavior_->year) + " Acme Corp. All rights reserved.";
+    EXPECT_EQ(behavior_->engine.GetValue("cnh_has_copyright"), expected);
+}
+
+TEST(CopyrightLineTest, BuildsLineFromHolder) {
+    EXPECT_EQ("Copyright (C) 2026 Acme Corp. All rights reserved.", Helper::buildCopyrightLine(2026, "Acme Corp"));
+}
+
+TEST(CopyrightLineTest, AvoidsDoubledPeriod) {
+    EXPECT_EQ("Copyright (C) 2026 Acme Inc. All rights reserved.", Helper::buildCopyrightLine(2026, "Acme Inc."));
+}
+
+TEST(CopyrightLineTest, UsesYearTemplateVerbatim) {
+    EXPECT_EQ("Copyright (C) 2026 Acme. Confidential.",
+              Helper::buildCopyrightLine(2026, "Copyright (C) {year} Acme. Confidential."));
+    EXPECT_EQ("(C) 2020-2026 Acme 2026",
+              Helper::buildCopyrightLine(2026, "(C) 2020-{year} Acme {year}"));
+}
+
+TEST(CopyrightLineTest, SanitizesLineBreaksAndWhitespace) {
+    EXPECT_EQ("Copyright (C) 2026 Acme  Corp. All rights reserved.",
+              Helper::buildCopyrightLine(2026, "  Acme\r\nCorp  "));
 }
 
 INSTANTIATE_TEST_SUITE_P(CommandBehavior, ICommandBehaviorTest, Values(&CreateOnlyFile, &CreateTestBehavior));
