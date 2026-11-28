@@ -191,9 +191,9 @@ $ cnh --help
 
 ```sh
 Usage:
-      cnh this <filename> [-a <author>] [-d <desc>] [--cr]
-      cnh these <filenames>... [-a <desc>] [--cr]
-      cnh bunchof <numfiles> [--ext=<fileext>] [--author | -a <author>]
+      cnh this <filename> [-a <author>] [-d <desc>] [--cr | --crs=<holder>]
+      cnh these <filenames>... [-a <author>] [--cr | --crs=<holder>]
+      cnh bunchof <numfiles> [--ext=<fileext>] [-a <author>] [--cr | --crs=<holder>]
       cnh (-h | --help)
       cnh --version
 
@@ -203,7 +203,8 @@ Usage:
       --version                       Show version.
       -a <author>, --author <author>  Set the file author.
       -d <desc>, --desc <desc>        Set the file description.
-      --cr                            Set a copyright line to comment header.
+      --cr                            Add copyright line (holder: $CNH_COPYRIGHT or author).
+      --crs=<holder>                  Add copyright line for <holder> ({year} = custom line).
       --ext=<fileext>                 File extension [default: .cpp]
 ```
 
@@ -278,7 +279,7 @@ The output would is shown below:
 // File: sample.cpp
 // Author: John Doe
 // Created: Thu Feb 20 17:23:41 2020
-// Copyright (c) 2020 John Doe. All rights reserved.
+// Copyright (C) 2020 John Doe. All rights reserved.
 // Description: Sample of code file creation
 // ****************************************************************************
 
@@ -291,6 +292,42 @@ int main(int argc, char * argv[]) {
     cout << "Hello World" << endl;
     return 0;
 }
+```
+
+* Custom / enterprise copyright with the --crs option:
+
+When the copyright owner is not the author (for example, your employer), pass the holder with `--crs`. `--cr` and `--crs` cannot be used together.
+
+```sh
+$ cnh this sample.cpp -a "John Doe" --crs "Acme Corp"
+```
+
+```c++
+// Copyright (C) 2020 Acme Corp. All rights reserved.
+```
+
+If the value contains `{year}`, it is used as the whole copyright line and every `{year}` is replaced by the current year:
+
+```sh
+$ cnh this sample.cpp --crs "Copyright (C) {year} Acme Corp. Confidential and proprietary."
+```
+
+```c++
+// Copyright (C) 2020 Acme Corp. Confidential and proprietary.
+```
+
+To avoid typing the holder every time, set the `CNH_COPYRIGHT` environment variable. `--cr` then uses it instead of the author (`--crs` still takes precedence). Setting the variable alone doesn't add a copyright line; you still pass `--cr`.
+
+```sh
+$ export CNH_COPYRIGHT="Acme Corp"          # Linux/macOS
+PS> $env:CNH_COPYRIGHT = "Acme Corp"        # Windows PowerShell
+$ cnh these MyFileA.py MyFileB.go --cr
+```
+
+`--cr` and `--crs` also work with `bunchof`:
+
+```sh
+$ cnh bunchof 3 --ext=.py --crs "Acme Corp"
 ```
 
 * For creating various code files at once you can do it by passing their names as follows:

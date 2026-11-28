@@ -6,6 +6,7 @@
 // ****************************************************************************
 
 #include "../headers/Helper.h"
+#include <algorithm>
 #include <cstring>
 #include <filesystem>
 
@@ -174,6 +175,55 @@ string Helper::getTemplatePath() {
         foundPath += "/";
     }
     return foundPath;
+}
+
+string Helper::buildCopyrightLine(int year, const string& holderOrLine) {
+    // Sanitize: line breaks would split the comment header, so turn them into spaces
+    string text = holderOrLine;
+    std::replace(text.begin(), text.end(), '\r', ' ');
+    std::replace(text.begin(), text.end(), '\n', ' ');
+
+    // Trim surrounding whitespace
+    const string whitespace = " \t";
+    size_t first = text.find_first_not_of(whitespace);
+    if (first == string::npos) {
+        text = "";
+    } else {
+        size_t last = text.find_last_not_of(whitespace);
+        text = text.substr(first, last - first + 1);
+    }
+
+    const string yearToken = "{year}";
+    const string yearText = to_string(year);
+
+    if (text.find(yearToken) != string::npos) {
+        // Fully custom line: replace every {year} occurrence
+        size_t pos = 0;
+        while ((pos = text.find(yearToken, pos)) != string::npos) {
+            text.replace(pos, yearToken.length(), yearText);
+            pos += yearText.length();
+        }
+        return text;
+    }
+
+    // Holder only: avoid a doubled period for holders like "Acme Inc."
+    string holder = text;
+    if (!holder.empty() && holder.back() == '.') {
+        holder.pop_back();
+    }
+    return "Copyright (C) " + yearText + " " + holder + ". All rights reserved.";
+}
+
+string Helper::getEnvCopyrightHolder() {
+    char *envValue = getenv("CNH_COPYRIGHT");
+    if (envValue == nullptr) {
+        return "";
+    }
+    string value(envValue);
+    if (value.find_first_not_of(" \t\r\n") == string::npos) {
+        return "";
+    }
+    return value;
 }
 
 bool Helper::RequireHeaderAssistance(const string& fileName, string &initCommentChar, string &finalCommentChar) {

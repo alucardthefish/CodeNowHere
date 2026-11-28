@@ -15,6 +15,7 @@ namespace cnh {
         author = "";
         description = "";
         copyRight = false;
+        copyRightHolder = "";
         fileNames = std::vector<std::string>();
         bunchExt = "";
         numFiles = 0;
@@ -23,31 +24,34 @@ namespace cnh {
         optBunch = false;
     }
 
-    arguments initForOptionThis(std::string fileName, std::string author, std::string desc, bool copyRight) {
+    arguments initForOptionThis(std::string fileName, std::string author, std::string desc, bool copyRight, std::string copyRightHolder) {
         std::vector<std::string> emptyVector;
         arguments ar;
         ar.fileName = fileName;
         ar.author = author;
         ar.description = desc;
         ar.copyRight = copyRight;
+        ar.copyRightHolder = copyRightHolder;
         ar.optThis = true;
         return ar;
     }
 
-    arguments initForOptionThese(std::vector<std::string> fileNames, std::string author, bool copyRight) {
+    arguments initForOptionThese(std::vector<std::string> fileNames, std::string author, bool copyRight, std::string copyRightHolder) {
         arguments ar;
         ar.author = author;
         ar.fileNames = fileNames;
         ar.copyRight = copyRight;
+        ar.copyRightHolder = copyRightHolder;
         ar.optThese = true;
         return ar;
     }
 
-    arguments initForOptionBunch(int numFiles, std::string bunchExt, std::string author, bool copyRight)  {
+    arguments initForOptionBunch(int numFiles, std::string bunchExt, std::string author, bool copyRight, std::string copyRightHolder)  {
         std::vector<std::string> emptyVector;
         arguments ar;
         ar.author = author;
         ar.copyRight = copyRight;
+        ar.copyRightHolder = copyRightHolder;
         ar.numFiles = numFiles;
         ar.bunchExt = bunchExt;
         ar.optBunch = true;
@@ -64,13 +68,15 @@ namespace cnh {
         int numFiles, 
         bool optThis, 
         bool optThese,
-        bool optBunch)  {
-            
+        bool optBunch,
+        std::string copyRightHolder)  {
+
             arguments ar;
             ar.fileName = fileName;
             ar.author = author;
             ar.description = desc;
             ar.copyRight = copyRight;
+            ar.copyRightHolder = copyRightHolder;
             ar.fileNames = fileNames;
             ar.bunchExt = bunchExt;
             ar.numFiles = numFiles;

@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include <iostream>
 #include <string>
 #include "headers/CodeNowHere.h"
@@ -12,9 +13,9 @@ static const char USAGE[] =
 R"(Code Now Here (CNH).
 
     Usage:
-      cnh this <filename> [-a <author>] [-d <desc>] [--cr]
-      cnh these <filenames>... [-a <author>] [--cr]
-      cnh bunchof <numfiles> [--ext=<fileext>] [-a <author>]
+      cnh this <filename> [-a <author>] [-d <desc>] [--cr | --crs=<holder>]
+      cnh these <filenames>... [-a <author>] [--cr | --crs=<holder>]
+      cnh bunchof <numfiles> [--ext=<fileext>] [-a <author>] [--cr | --crs=<holder>]
       cnh (-h | --help)
       cnh --version
 
@@ -24,7 +25,8 @@ R"(Code Now Here (CNH).
       --version                       Show version.
       -a <author>, --author <author>  Set the file author.
       -d <desc>, --desc <desc>        Set the file description.
-      --cr                            Set a copyright line to comment header.
+      --cr                            Add copyright line (holder: $CNH_COPYRIGHT or author).
+      --crs=<holder>                  Add copyright line for <holder> ({year} = custom line).
       --ext=<fileext>                 File extension [default: .cpp]
 )";
 
@@ -33,6 +35,12 @@ cnh::arguments getDocoptAsArgStructure(map<string, docopt::value> args) {
   std::string author = (args["--author"].isString()) ? args["--author"].asString() : "";
   std::string description = (args["--desc"].isString()) ? args["--desc"].asString() : "";
   bool hasCopyRight = args["--cr"].asBool();
+  std::string copyRightHolder = (args["--crs"].isString()) ? args["--crs"].asString() : "";
+  // Validate CLI input: a custom copyright holder must not be empty
+  if (args["--crs"].isString() && copyRightHolder.find_first_not_of(" \t\r\n") == std::string::npos) {
+    cerr << "Error: --crs requires a non-empty copyright holder." << endl;
+    exit(1);
+  }
   std::vector<std::string> fileNames = args["<filenames>"].asStringList();
   std::string  bunchExt = args["--ext"].asString();
   
@@ -71,7 +79,8 @@ cnh::arguments getDocoptAsArgStructure(map<string, docopt::value> args) {
     numOfFiles,
     optThis,
     optThese,
-    optBunch
+    optBunch,
+    copyRightHolder
   );
 
   return structData;

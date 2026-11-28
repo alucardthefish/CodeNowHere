@@ -142,9 +142,8 @@ void ICommandBehavior::loadArgsToCNHEngine()
     engine.LoadDataValue("cnh_name", author);
     engine.LoadDataValue("cnh_description", description);
     if (hasCopyRight) {
-        string current_year = to_string(year);
-        string copyright = "Copyright (C) " + current_year + " " + author + ". All rights reserved.";
-        engine.LoadDataValue("cnh_has_copyright", copyright);
+        string holder = copyRightHolder.empty() ? author : copyRightHolder;
+        engine.LoadDataValue("cnh_has_copyright", Helper::buildCopyrightLine(year, holder));
     }
     if (!comment.empty()) {
         engine.LoadDataValue("cnh_comment", comment);
@@ -266,7 +265,14 @@ void ICommandBehavior::feed(cnh::arguments args) {
     myUser = myUser != "" ? myUser : "Unknown User";
     author = args.author != "" ? args.author : myUser;
     description = args.description;
-    hasCopyRight = args.copyRight;
+    hasCopyRight = args.copyRight || !args.copyRightHolder.empty();
+    // Holder precedence: --crs value, then CNH_COPYRIGHT env var, then the author
+    if (!args.copyRightHolder.empty()) {
+        copyRightHolder = args.copyRightHolder;
+    } else {
+        string envHolder = Helper::getEnvCopyrightHolder();
+        copyRightHolder = !envHolder.empty() ? envHolder : author;
+    }
     fileNames = args.fileNames;
     bunchExt = args.bunchExt;
     numOfFiles = args.numFiles;
