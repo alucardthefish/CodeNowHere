@@ -1,11 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
 project(cnh)
-set(CNH_BINARY_DEST "bin")
-if (WIN32)
-    # set(CMAKE_INSTALL_PREFIX "c:/program files/")
-    set(CNH_BINARY_DEST "cnh")
-endif (WIN32)
-message(STATUS "CNH_BINARY_DEST is set to: ${CNH_BINARY_DEST}")
 # set(CMAKE_CXX_STANDARD 11)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED True)
@@ -104,6 +98,6 @@ if(NOT TARGET uninstall)
     IMMEDIATE @ONLY)
   add_custom_target(uninstall
     COMMAND ${CMAKE_COMMAND} -P ${CMAKE_CURRENT_BINARY_DIR}/cmake_uninstall.cmake
-    COMMENT "Uninstalling files installed by 'make install'"
+    COMMENT "Removing files listed in install_manifest.txt"
   )
 endif()

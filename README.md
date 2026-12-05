@@ -45,11 +45,6 @@ After building you can install it in your machine this way:
 $ sudo cmake --install release
 ```
 
-*make install* can be reverted through the uninstall command:
-```sh
-$ sudo cmake --build release --target uninstall
-```
-
 ### (FOR VERSION 2.1.1 and below)
 A bash script `build_local.sh` is provided to compile it locally in the build directory. You can edit it with your compiler.
 
@@ -92,10 +87,6 @@ $ cmake --install build
 
 Optional: add the cnh folder path to the PATH_ENV after completing the installation in order to have access to CNH in the whole windows system.
 
-*make install* can be reverted through the uninstall command: 
-```PS
-$ cmake --build build --target uninstall
-```
 ## Docker environment
 
 You can run the docker image for this project which will install the dependencies, build the app and install it.

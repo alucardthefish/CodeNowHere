@@ -1,21 +1,63 @@
 # cmake_uninstall.cmake.in
+#
+# Removes exactly the files recorded in install_manifest.txt by the last
+# `cmake --install` (or `make install`) run from this build directory.
+# Run it from the same build directory that was used for the install.
 
-# Check if the installation prefix exists
-if(EXISTS "@CMAKE_INSTALL_PREFIX@")
-    message(STATUS "Uninstalling files from @CMAKE_INSTALL_PREFIX@")
+# Scripts run with `cmake -P` start with no policies set; match the project.
+cmake_policy(VERSION 3.16)
 
-    # Remove installed files and directories
-    file(REMOVE_RECURSE "@CMAKE_INSTALL_PREFIX@/cnh")
-    file(REMOVE_RECURSE "@CMAKE_INSTALL_PREFIX@/cnh_templates")
-    file(REMOVE_RECURSE "@CMAKE_INSTALL_PREFIX@/@CNH_BINARY_DEST@")
+set(MANIFEST "@CMAKE_BINARY_DIR@/install_manifest.txt")
 
-    # Optionally, remove the installation prefix if it is empty
-    if(EXISTS "@CMAKE_INSTALL_PREFIX@")
-        file(GLOB PREFIX_CONTENT "@CMAKE_INSTALL_PREFIX@/*")
-        if(PREFIX_CONTENT STREQUAL "")
-            file(REMOVE_RECURSE "@CMAKE_INSTALL_PREFIX@")
-        endif()
-    endif()
-else()
-    message(WARNING "Installation prefix '@CMAKE_INSTALL_PREFIX@' does not exist. Nothing to uninstall.")
+if(NOT EXISTS "${MANIFEST}")
+  message(FATAL_ERROR "No install manifest found; nothing to uninstall.")
 endif()
+
+file(STRINGS "${MANIFEST}" files)
+
+set(owned_dirs "")
+foreach(file ${files})
+  # install_manifest.txt never contains DESTDIR, so add it back here.
+  set(path "$ENV{DESTDIR}${file}")
+  if(EXISTS "${path}" OR IS_SYMLINK "${path}")
+    message(STATUS "Removing ${path}")
+    file(REMOVE "${path}")
+  else()
+    message(STATUS "Not found, skipping: ${path}")
+  endif()
+
+  # Remember the directories between this file and the share/cnh root, which
+  # only this project owns, so that they can be removed if they are now empty.
+  if(path MATCHES "^(.*/share/cnh)/")
+    set(root "${CMAKE_MATCH_1}")
+    get_filename_component(dir "${path}" DIRECTORY)
+    while(TRUE)
+      # Plain prefix test: the root is a path, not a regex.
+      string(FIND "${dir}/" "${root}/" pos)
+      if(NOT pos EQUAL 0)
+        break()
+      endif()
+      list(APPEND owned_dirs "${dir}")
+      if(dir STREQUAL root)
+        break()
+      endif()
+      get_filename_component(dir "${dir}" DIRECTORY)
+    endwhile()
+  endif()
+endforeach()
+
+# Remove the deepest directories first, so a parent can become empty in turn.
+list(REMOVE_DUPLICATES owned_dirs)
+list(SORT owned_dirs ORDER DESCENDING)
+foreach(dir ${owned_dirs})
+  if(IS_DIRECTORY "${dir}" AND NOT IS_SYMLINK "${dir}")
+    file(GLOB children LIST_DIRECTORIES true "${dir}/*" "${dir}/.*")
+    if(NOT children)
+      message(STATUS "Removing empty directory ${dir}")
+      # file(REMOVE) cannot delete directories. This REMOVE_RECURSE is safe:
+      # it only runs on a directory that was just checked to be empty and that
+      # lies inside the project-owned <prefix>/share/cnh tree.
+      file(REMOVE_RECURSE "${dir}")
+    endif()
+  endif()
+endforeach()
