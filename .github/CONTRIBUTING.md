@@ -14,3 +14,15 @@
 * Create a branch specific to the issue you're working on, so that you send a PR from that branch instead of the base branch on your fork.
 * If you’d like to create a new issue, please go through our issue list first (open as well as closed) and make sure the issues you are reporting do not replicate the existing issues. 
 * Have a short description on what has gone wrong (like a root cause analysis and description of the fix), if that information is not already present in the issue.
+
+## Continuous Integration
+
+* Every push and pull request runs the [CI workflow](workflows/ci.yml): it builds the project and runs the whole GoogleTest suite with `ctest` on Linux, Windows and macOS.
+* A pull request may be merged into `master` only when the CI checks pass. Branch protection on `master` should require the `build-test (ubuntu-latest)` and `build-test (windows-latest)` checks. The macOS check is allowed to fail until the macOS build is fixed (ticket H6).
+* Run the tests locally before opening a pull request:
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+cmake --build build --config Debug
+ctest --test-dir build -C Debug --output-on-failure
+```

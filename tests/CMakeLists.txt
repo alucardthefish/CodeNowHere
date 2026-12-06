@@ -16,8 +16,6 @@ FetchContent_Declare(
 set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(googletest)
 
-enable_testing()
-
 add_executable(
     AllTests
     AllTests.cpp
@@ -27,6 +25,19 @@ target_link_libraries(
     AllTests
     GTest::gtest_main
 )
+# Fallback resource locations for running AllTests by hand from any directory.
+# The CNH_TEMPLATES / CNH_EXTDATA environment variables still take precedence.
+target_compile_definitions(
+    AllTests PRIVATE
+    CNH_TEST_TEMPLATES_DIR="${CMAKE_SOURCE_DIR}/templates"
+    CNH_TEST_EXTDATA_DIR="${CMAKE_SOURCE_DIR}/extdata"
+)
 
 include(GoogleTest)
-gtest_discover_tests(AllTests)
+# Point the tests at the source tree explicitly so they never depend on the
+# current working directory or on an installed copy of cnh.
+gtest_discover_tests(
+    AllTests
+    PROPERTIES ENVIRONMENT "CNH_TEMPLATES=${CMAKE_SOURCE_DIR}/templates;CNH_EXTDATA=${CMAKE_SOURCE_DIR}/extdata"
+    WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
+)
