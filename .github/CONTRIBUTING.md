@@ -18,7 +18,7 @@
 ## Continuous Integration
 
 * Every push and pull request runs the [CI workflow](workflows/ci.yml): it builds the project and runs the whole GoogleTest suite with `ctest` on Linux, Windows and macOS.
-* A pull request may be merged into `master` only when the CI checks pass. Branch protection on `master` should require the `build-test (ubuntu-latest)` and `build-test (windows-latest)` checks. The macOS check is allowed to fail until the macOS build is fixed (ticket H6).
+* A pull request may be merged into `master` only when the CI checks pass. Branch protection on `master` should require the `build-test (ubuntu-latest)`, `build-test (windows-latest)` and `build-test (macos-latest)` checks.
 * Run the tests locally before opening a pull request:
 
 ```bash

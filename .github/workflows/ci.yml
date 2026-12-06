@@ -12,9 +12,6 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
-    # macOS is expected to fail at link time until H6 (macOS build) is fixed.
-    # The H6 ticket must remove this exception.
-    continue-on-error: ${{ matrix.os == 'macos-latest' }}
 
     steps:
       - name: Checkout repository
