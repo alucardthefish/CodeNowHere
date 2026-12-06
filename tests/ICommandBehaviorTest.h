@@ -5,6 +5,8 @@
 // Description:
 // ****************************************************************************
 
+#include <filesystem>
+#include <fstream>
 #include <string>
 
 #include "../headers/ICommandBehavior.h"
@@ -143,9 +145,36 @@ TEST_P(ICommandBehaviorTest, LoadArgsToCNHEngine) {
     EXPECT_EQ(behavior_->engine.GetValue("cnh_comment_closure"), "*/");
 }
 
+// Creates a unique, empty directory under the system temp directory and removes it
+// (with everything in it) on destruction, so tests never write into the CWD.
+class TempDir {
+    public:
+    TempDir() {
+        const ::testing::TestInfo* info = ::testing::UnitTest::GetInstance()->current_test_info();
+        std::string name = std::string("cnh_test_") + info->test_suite_name() + "_" + info->name();
+        for (char& c : name) {
+            if (c == '/' || c == '\\') c = '_';
+        }
+        path_ = std::filesystem::temp_directory_path() / name;
+        std::filesystem::remove_all(path_);
+        std::filesystem::create_directories(path_);
+    }
+    ~TempDir() {
+        std::error_code ec;
+        std::filesystem::remove_all(path_, ec);
+    }
+    TempDir(const TempDir&) = delete;
+    TempDir& operator=(const TempDir&) = delete;
+    const std::filesystem::path& path() const { return path_; }
+
+    private:
+    std::filesystem::path path_;
+};
+
 TEST_P(ICommandBehaviorTest, WriteFile) {
-    // Set up the necessary data
-    string fileName = "testfile.py";
+    // Write into a per-test temporary directory instead of the current directory
+    TempDir tempDir;
+    string fileName = (tempDir.path() / "testfile.py").generic_string();
     behavior_->fileName = fileName;
     behavior_->author = "Anderson";
     behavior_->description = "Test Description 2";
@@ -160,7 +189,7 @@ TEST_P(ICommandBehaviorTest, WriteFile) {
     ASSERT_TRUE(file.is_open());
 
     std::string py_comment_decorator = "# **************************************************************************************************************";
-    std::string py_filename = "# File: testfile.py";
+    std::string py_filename = "# File: " + fileName;
     std::string py_author = "# Author: Anderson";
     std::string py_created = "# Created: ";
     std::string py_description = "# Description: Test Description 2";
@@ -214,9 +243,7 @@ TEST_P(ICommandBehaviorTest, WriteFile) {
     EXPECT_EQ(line, py_main_4);
 
     file.close();
-
-    // Clean up the temporary files
-    std::remove("testfile.py");
+    // tempDir removes the generated file when it goes out of scope
 }
 
 // Portable helpers to set/unset the CNH_COPYRIGHT environment variable in tests

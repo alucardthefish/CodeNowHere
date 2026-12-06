@@ -440,23 +440,26 @@ $ make check
 ### Run tests (FOR VERSION 3.0.0)
 
 1. **Build the project**:
-    * Navigate to the project directory and run the following commands to build the project and the test executable:
+    * From the project root, configure and build the project and the test executable:
         ```bash
-        $ mkdir build
-        $ cd build
-        $ cmake ..
-        $ make
+        $ cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+        $ cmake --build build --config Debug
         ```
-2. **Run the Tests**:
-    * After building the project, you can run the test executable to execute the tests:
+2. **Run the tests with CTest** (recommended):
+    * From the project root:
         ```bash
-        $ ./tests/AllTests
+        $ ctest --test-dir build -C Debug --output-on-failure
         ```
-3. **Using CTests**:
-    * Alternatively, you can use CTest to run the tests:
+    * CTest points the tests at the `templates/` and `extdata/` folders of the source tree, so they pass from any directory and without cnh installed. The `-C Debug` option is only needed with multi-config generators such as Visual Studio.
+3. **Run the test executable directly** (optional):
+    * Useful for filtering or listing tests:
         ```bash
-        $ ctest
+        $ ./build/tests/AllTests --gtest_list_tests
+        $ ./build/tests/AllTests --gtest_filter='CopyrightLineTest.*'
         ```
+    * With Visual Studio the executable is at `build/tests/Debug/AllTests.exe`.
+
+Every push and pull request runs the same build and tests on Linux, Windows and macOS through the [CI workflow](.github/workflows/ci.yml).
 
 # Contribution
 
