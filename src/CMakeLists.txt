@@ -16,8 +16,11 @@ list(APPEND ${project}_SOURCES
 )
 add_executable(cnh ${${project}_SOURCES} )
 
-# Only link with GCC/MinGW-specific libraries when not using MSVC
-if(NOT MSVC)
+# Statically link the GCC runtime so the binary does not depend on the
+# libstdc++ version of the target system. These flags are GCC/MinGW-specific:
+# AppleClang and Clang with libc++ have no libstdc++ to link statically.
+# std::filesystem is part of the standard library since GCC 9, so no separate
+# filesystem library is linked.
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
     target_link_options(cnh PRIVATE -static-libgcc -static-libstdc++)
-    target_link_libraries(cnh stdc++fs)
 endif()
