@@ -19,6 +19,7 @@ FetchContent_MakeAvailable(googletest)
 add_executable(
     AllTests
     AllTests.cpp
+    TemplatePipelineTest.cpp
     ../src/ICommandBehavior.cpp ../src/OnlyFileBehavior.cpp ../src/Helper.cpp ../src/cnh_structs.cpp ../src/injawrap.cpp ../src/cnhengine.cpp
 )
 target_link_libraries(
