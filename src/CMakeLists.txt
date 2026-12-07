@@ -16,6 +16,12 @@ list(APPEND ${project}_SOURCES
 )
 add_executable(cnh ${${project}_SOURCES} )
 
+# Where Helper looks for the installed templates (see the top-level CMakeLists.txt).
+target_compile_definitions(cnh PRIVATE
+    CNH_DATADIR="${CNH_INSTALL_DATADIR}"
+    CNH_DATADIR_FROM_BINDIR="${CNH_DATADIR_FROM_BINDIR}"
+)
+
 # Statically link the GCC runtime so the binary does not depend on the
 # libstdc++ version of the target system. These flags are GCC/MinGW-specific:
 # AppleClang and Clang with libc++ have no libstdc++ to link statically.

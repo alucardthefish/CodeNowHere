@@ -20,6 +20,7 @@ add_executable(
     AllTests
     AllTests.cpp
     TemplatePipelineTest.cpp
+    ResourceLookupTest.cpp
     ../src/ICommandBehavior.cpp ../src/OnlyFileBehavior.cpp ../src/Helper.cpp ../src/cnh_structs.cpp ../src/injawrap.cpp ../src/cnhengine.cpp
 )
 target_link_libraries(
@@ -42,3 +43,27 @@ gtest_discover_tests(
     PROPERTIES ENVIRONMENT "CNH_TEMPLATES=${CMAKE_SOURCE_DIR}/templates;CNH_EXTDATA=${CMAKE_SOURCE_DIR}/extdata"
     WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
 )
+
+# End-to-end tests of the template lookup against an installed cnh (CNH-24).
+# They run outside the CTest environment above: CNH_TEMPLATES is removed.
+set(CNH_LOOKUP_TEST_ARGS
+    -DBUILD_DIR=${CMAKE_BINARY_DIR}
+    -DCONFIG=$<CONFIG>
+    -DCNH_EXE=$<TARGET_FILE:cnh>
+    -DBINDIR=${CMAKE_INSTALL_BINDIR}
+    -DINSTALL_DATADIR=${CNH_INSTALL_DATADIR}
+)
+add_test(
+    NAME TemplateLookup.InstalledTemplatesNotCurrentDirectory
+    COMMAND ${CMAKE_COMMAND} -DMODE=installed ${CNH_LOOKUP_TEST_ARGS}
+            -DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/e2e_installed
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/e2e/TemplateLookupTest.cmake
+)
+add_test(
+    NAME TemplateLookup.MissingTemplatesListsEveryLocation
+    COMMAND ${CMAKE_COMMAND} -DMODE=missing ${CNH_LOOKUP_TEST_ARGS}
+            -DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/e2e_missing
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/e2e/TemplateLookupTest.cmake
+)
+set_tests_properties(TemplateLookup.MissingTemplatesListsEveryLocation
+    PROPERTIES SKIP_REGULAR_EXPRESSION "CNH_TEST_SKIPPED")

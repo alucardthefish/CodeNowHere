@@ -4,6 +4,7 @@
 #include "headers/CodeNowHere.h"
 #include "headers/docopt.h"
 #include "headers/cnh_structs.h"
+#include "headers/Helper.h"
 
 #include "headers/cnhengine.h"
 
@@ -93,6 +94,15 @@ int main(int argc, char * argv[]) {
                          { argv + 1, argv + argc },
                          true,               // show help if requested
                          "CodeNowHere 3.0.0"); // version string
+
+    // Find the templates before doing anything else: without them no file can be
+    // generated, and the message lists every location that was tried.
+    try {
+      Helper::getTemplatePath();
+    } catch (const std::exception& e) {
+      cerr << "cnh: " << e.what() << endl;
+      return 1;
+    }
 
     CodeNowHere codeNowHere(getDocoptAsArgStructure(args));
     // Testing purposes
