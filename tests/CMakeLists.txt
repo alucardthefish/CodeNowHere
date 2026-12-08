@@ -41,10 +41,14 @@ target_compile_definitions(
 include(GoogleTest)
 # Point the tests at the source tree explicitly so they never depend on the
 # current working directory or on an installed copy of cnh.
+# Discovery runs AllTests --gtest_list_tests after each build. The default
+# 5 s timeout is too short on a cold Windows CI runner and fails the build
+# (CNH-46), so allow 60 s.
 gtest_discover_tests(
     AllTests
     PROPERTIES ENVIRONMENT "CNH_TEMPLATES=${CMAKE_SOURCE_DIR}/templates;CNH_EXTDATA=${CMAKE_SOURCE_DIR}/extdata"
     WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
+    DISCOVERY_TIMEOUT 60
 )
 
 # End-to-end tests of the template lookup against an installed cnh (CNH-24).
