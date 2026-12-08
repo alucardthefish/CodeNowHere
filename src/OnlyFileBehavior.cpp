@@ -6,25 +6,9 @@
 // ****************************************************************************
 
 #include <cstdio>
-#include <csignal>
-#include <cstdlib>
 #include "../headers/OnlyFileBehavior.h"
 
 using namespace std;
-
-// Signal handler function - async-signal-safe
-void signalHandler(int signum) {
-    // Only async-signal-safe functions allowed here
-    // std::cout and exit() are NOT async-signal-safe
-    std::_Exit(1);
-}
-
-OnlyFileBehavior::OnlyFileBehavior() {
-    // Set up signal handler for segmentation faults
-    // Note: This is still not ideal (constructors shouldn't set signal handlers)
-    // Consider moving to main() for better thread-safety
-    signal(SIGSEGV, signalHandler);
-}
 
 int OnlyFileBehavior::CreateCode() {
     // file name validation

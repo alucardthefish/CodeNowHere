@@ -13,7 +13,6 @@ class OnlyFileBehavior : public ICommandBehavior
 {
     public:
     std::string dataPath;
-    OnlyFileBehavior();
     int CreateCode();
 };
 

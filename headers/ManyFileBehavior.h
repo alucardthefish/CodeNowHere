@@ -12,7 +12,6 @@
 class ManyFileBehavior : public ICommandBehavior
 {
 	public:
-		ManyFileBehavior();
 		int CreateCode();
 };
 

@@ -6,25 +6,9 @@
 // ****************************************************************************
 
 #include "../headers/BunchFileBehavior.h"
-#include <csignal>
 #include <iostream>
-#include <cstdlib>
 
 using namespace std;
-
-// Signal handler function - async-signal-safe
-void signalHandlerBunch(int signum) {
-    // Only async-signal-safe functions allowed here
-    // std::cout and exit() are NOT async-signal-safe
-    std::_Exit(1);
-}
-
-BunchFileBehavior::BunchFileBehavior() {
-    // Set up signal handler for segmentation faults
-    // Note: This is still not ideal (constructors shouldn't set signal handlers)
-    // Consider moving to main() for better thread-safety
-    signal(SIGSEGV, signalHandlerBunch);
-}
 
 int  BunchFileBehavior::CreateCode() {
 
