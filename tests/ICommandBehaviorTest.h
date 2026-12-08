@@ -20,8 +20,9 @@ class TestBehavior : public ICommandBehavior
 {
     public:
     TestBehavior() {}
-    void CreateCode() {
+    int CreateCode() {
         std::cout << "In TestBehavior CreateCode" << std::endl;
+        return 0;
     }
 };
 

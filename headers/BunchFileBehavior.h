@@ -13,7 +13,7 @@ class BunchFileBehavior : public ICommandBehavior
 {
     public:
         BunchFileBehavior();
-        void CreateCode();
+        int CreateCode();
         bool ValidateExt(string ext);
 };
 

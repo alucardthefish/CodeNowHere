@@ -26,7 +26,9 @@ class CodeNowHere {
     CodeNowHere(cnh::arguments argStruct);
     ~CodeNowHere(); // Destructor to clean up unique_ptr
     void Controller();
-    void Execute();
+    // Runs the selected command and returns the process exit code (0 = success).
+    // Throws std::logic_error when no command was selected.
+    int Execute();
 
 };
 #endif

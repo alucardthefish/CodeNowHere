@@ -14,7 +14,7 @@ class OnlyFileBehavior : public ICommandBehavior
     public:
     std::string dataPath;
     OnlyFileBehavior();
-    void CreateCode();
+    int CreateCode();
 };
 
 #endif

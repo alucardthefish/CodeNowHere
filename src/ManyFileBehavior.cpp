@@ -26,7 +26,7 @@ ManyFileBehavior::ManyFileBehavior() {
     signal(SIGSEGV, signalHandlerMany);
 }
 
-void ManyFileBehavior::CreateCode() {
+int ManyFileBehavior::CreateCode() {
 
     cout << "Creating files..." << endl;
     size_t numFiles = fileNames.size();
@@ -73,6 +73,7 @@ void ManyFileBehavior::CreateCode() {
         }
     }//end for
     cout << "Output: " << numFilesCreated << "/" << numFiles << " files were created" << endl;
+    return 0;
 }
 
 

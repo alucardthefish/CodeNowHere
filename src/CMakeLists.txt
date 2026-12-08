@@ -9,6 +9,7 @@ list(APPEND ${project}_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/ICommandBehavior.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/ManyFileBehavior.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/OnlyFileBehavior.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/cnh_cli.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/cnh_structs.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/docopt.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/injawrap.cpp

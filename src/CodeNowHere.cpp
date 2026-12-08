@@ -7,6 +7,8 @@
 
 #include "../headers/CodeNowHere.h"
 
+#include <stdexcept>
+
 CodeNowHere::CodeNowHere(cnh::arguments argStruct) {
     data = argStruct;
     Controller();
@@ -26,7 +28,10 @@ void CodeNowHere::Controller() {
     }
 }
 
-void CodeNowHere::Execute() {
+int CodeNowHere::Execute() {
+    if (!iCB) {
+        throw std::logic_error("no command selected: expected this, these or bunchof.");
+    }
     iCB->feed(data);
-    iCB->CreateCode();
+    return iCB->CreateCode();
 }

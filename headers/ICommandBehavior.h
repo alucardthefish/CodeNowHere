@@ -52,7 +52,8 @@ class ICommandBehavior
     std::string includeHeaderAttribute(std::string title, std::string text, int size);
     bool isSpecialChar(char);
     int getStringLength(std::string);
-    virtual void CreateCode() = 0;
+    // Returns the process exit code: 0 on success.
+    virtual int CreateCode() = 0;
     virtual ~ICommandBehavior() {};
 };
 
