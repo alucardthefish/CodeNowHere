@@ -22,6 +22,7 @@ add_executable(
     TemplatePipelineTest.cpp
     ResourceLookupTest.cpp
     CliTest.cpp
+    PromptTest.cpp
     ../src/ICommandBehavior.cpp ../src/OnlyFileBehavior.cpp ../src/Helper.cpp ../src/cnh_structs.cpp ../src/injawrap.cpp ../src/cnhengine.cpp
     ../src/ManyFileBehavior.cpp ../src/BunchFileBehavior.cpp ../src/CodeNowHere.cpp ../src/cnh_cli.cpp ../src/docopt.cpp
 )
@@ -69,3 +70,15 @@ add_test(
 )
 set_tests_properties(TemplateLookup.MissingTemplatesListsEveryLocation
     PROPERTIES SKIP_REGULAR_EXPRESSION "CNH_TEST_SKIPPED")
+
+# End-to-end test of the prompts with stdin at end of input (CNH-13).
+add_test(
+    NAME Prompts.EmptyStdinEndsPromptsWithoutHeader
+    COMMAND ${CMAKE_COMMAND}
+            -DCNH_EXE=$<TARGET_FILE:cnh>
+            -DTEMPLATES=${CMAKE_SOURCE_DIR}/templates
+            -DEXTDATA=${CMAKE_SOURCE_DIR}/extdata
+            -DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/e2e_prompt_eof
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/e2e/PromptEofTest.cmake
+)
+set_tests_properties(Prompts.EmptyStdinEndsPromptsWithoutHeader PROPERTIES TIMEOUT 90)
