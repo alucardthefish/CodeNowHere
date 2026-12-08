@@ -26,7 +26,7 @@ OnlyFileBehavior::OnlyFileBehavior() {
     signal(SIGSEGV, signalHandler);
 }
 
-void OnlyFileBehavior::CreateCode() {
+int OnlyFileBehavior::CreateCode() {
     // file name validation
     if (Helper::validateFileName(fileName)) {
         // Decision in case file already exist
@@ -36,7 +36,7 @@ void OnlyFileBehavior::CreateCode() {
             cout << "Do you want to continue (Y/n): ";
             getline(cin, chose);
             if (!Helper::questionReceptor(chose, "y")) {
-                return;
+                return 0;
             }
             remove(fileName.c_str());
         }
@@ -62,5 +62,6 @@ void OnlyFileBehavior::CreateCode() {
         cout << fileName << " is not a valid file name. File name must be in this form 'filename.ext'" << endl;
     }
 
+    return 0;
 }
 

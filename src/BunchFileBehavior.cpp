@@ -26,7 +26,7 @@ BunchFileBehavior::BunchFileBehavior() {
     signal(SIGSEGV, signalHandlerBunch);
 }
 
-void  BunchFileBehavior::CreateCode() {
+int  BunchFileBehavior::CreateCode() {
 
     string ext = bunchExt;
     std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
@@ -34,7 +34,7 @@ void  BunchFileBehavior::CreateCode() {
     if (!ValidateExt(ext))
     {
         cout << "The extension option --ext must start with a dot. For instance: '.py'" << endl;
-        return;
+        return 0;
     }
 
     bool uknownFileWantsCommentHeader = false;
@@ -66,6 +66,7 @@ void  BunchFileBehavior::CreateCode() {
         } // ends fileExists
     } // ends for
 
+    return 0;
 }
 
 

@@ -21,7 +21,9 @@ add_executable(
     AllTests.cpp
     TemplatePipelineTest.cpp
     ResourceLookupTest.cpp
+    CliTest.cpp
     ../src/ICommandBehavior.cpp ../src/OnlyFileBehavior.cpp ../src/Helper.cpp ../src/cnh_structs.cpp ../src/injawrap.cpp ../src/cnhengine.cpp
+    ../src/ManyFileBehavior.cpp ../src/BunchFileBehavior.cpp ../src/CodeNowHere.cpp ../src/cnh_cli.cpp ../src/docopt.cpp
 )
 target_link_libraries(
     AllTests

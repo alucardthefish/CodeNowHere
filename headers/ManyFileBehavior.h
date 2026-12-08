@@ -13,7 +13,7 @@ class ManyFileBehavior : public ICommandBehavior
 {
 	public:
 		ManyFileBehavior();
-		void CreateCode();
+		int CreateCode();
 };
 
 #endif
