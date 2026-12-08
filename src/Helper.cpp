@@ -21,6 +21,7 @@
 
 #include "../headers/Helper.h"
 #include <algorithm>
+#include <cctype>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
@@ -195,16 +196,30 @@ bool Helper::fileExist(const string& fileName) {
     return state;
 }
 
-bool Helper::questionReceptor(string answer, string dflt) {
-    bool state = false;
-
+bool Helper::isYes(string answer, const string& dflt) {
     if (answer.empty())
         answer = dflt;
-    std::transform(answer.begin(), answer.end(), answer.begin(), ::tolower);
-    if (answer == "y" || answer == "yes") {
-        state = true;
+    std::transform(answer.begin(), answer.end(), answer.begin(),
+                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    return answer == "y" || answer == "yes";
+}
+
+std::optional<bool> Helper::questionReceptor(const string& dflt, istream& in) {
+    string answer;
+    if (!getline(in, answer)) {
+        return std::nullopt;
     }
-    return state;
+    return isYes(answer, dflt);
+}
+
+bool Helper::readNonEmpty(string& value, istream& in, ostream& out) {
+    while (getline(in, value)) {
+        if (!value.empty()) {
+            return true;
+        }
+        out << "Input cannot be empty. Try again: ";
+    }
+    return false;
 }
 
 
@@ -298,41 +313,43 @@ string Helper::getEnvCopyrightHolder() {
     return value;
 }
 
-bool Helper::RequireHeaderAssistance(const string& fileName, string &initCommentChar, string &finalCommentChar) {
-    bool decisionFlag;
+bool Helper::RequireHeaderAssistance(const string& fileName, string &initCommentChar, string &finalCommentChar,
+                                     istream& in, ostream& out) {
+    out << "The program does not recognize the extension associated to the file: '" << fileName;
+    out << "'. Do you want to add a header comment to this unknown file (Y/n): ";
+    std::optional<bool> wantsHeader = questionReceptor("y", in);
+    if (!wantsHeader) {
+        out << endl;    // input ended: no header
+        return false;
+    }
+    if (!*wantsHeader) {
+        return false;
+    }
 
-    cout << "The program does not recognize the extension associated to the file: '" << fileName;
-    cout << "'. Do you want to add a header comment to this unknown file (Y/n): ";
-    string decision;
-    getline(cin, decision);
-    decisionFlag = questionReceptor(decision, "y");
-    if (decisionFlag) {
-        cout << "Enter the in-line comment syntax for this type of programming language: ";
-        while (true) {
-            string value;
-            getline(cin, value);
-            if (!value.empty()) {
-                initCommentChar = value;
-                break;
-            }
-            cout << "Input cannot be empty. Try again: ";
-        }
+    out << "Enter the in-line comment syntax for this type of programming language: ";
+    string opening;
+    if (!readNonEmpty(opening, in, out)) {
+        out << endl;
+        return false;
+    }
 
-        cout << endl << "Has the inline comment character entered previously a closing character? (Y/n): ";
-        getline(cin, decision);
-        if (questionReceptor(decision, "Y")) {
-            cout << "Enter the closing comment character: ";
-            while (true) {
-                string value_2;
-                getline(cin, value_2);
-                if (!value_2.empty()) {
-                    finalCommentChar = value_2;
-                    break;
-                }
-                cout << "Input cannot be empty. Try again: ";
-            }
+    out << endl << "Has the inline comment character entered previously a closing character? (Y/n): ";
+    std::optional<bool> hasClosing = questionReceptor("y", in);
+    if (!hasClosing) {
+        out << endl;
+        return false;
+    }
+    string closing;
+    if (*hasClosing) {
+        out << "Enter the closing comment character: ";
+        if (!readNonEmpty(closing, in, out)) {
+            out << endl;
+            return false;
         }
     }
-    return decisionFlag;
+
+    initCommentChar = opening;
+    finalCommentChar = closing;
+    return true;
 }
 

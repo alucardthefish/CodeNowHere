@@ -11,6 +11,7 @@
 #include <string>
 #include <iostream>
 #include <fstream>
+#include <optional>
 #include <regex>
 #include <vector>
 
@@ -45,7 +46,14 @@ class Helper {
 
     static bool validateFileName(const string& fileName);
     static bool fileExist(const string& fileName);
-    static bool questionReceptor(string answer, string dflt = "");
+    // True when `answer` is y/yes (any case); an empty answer takes `dflt` instead.
+    static bool isYes(string answer, const string& dflt = "");
+    // Reads one yes/no answer from `in` (see isYes). Returns nullopt when the
+    // input has ended (EOF or stream error), so callers can tell it from "no".
+    static std::optional<bool> questionReceptor(const string& dflt = "", istream& in = cin);
+    // Reads lines from `in` into `value` until one is non-empty, asking again on
+    // `out` after each empty line. Returns false when the input ends first.
+    static bool readNonEmpty(string& value, istream& in = cin, ostream& out = cout);
     // Directory of the legacy extdata files ($CNH_EXTDATA, then the install
     // locations), with a trailing separator. Throws runtime_error if none exists.
     static string getDataPath();
@@ -61,7 +69,13 @@ class Helper {
     static string buildCopyrightLine(int year, const string& holderOrLine);
     // Returns the CNH_COPYRIGHT environment variable, or "" when unset or empty.
     static string getEnvCopyrightHolder();
-    static bool RequireHeaderAssistance(const string& fileName, string &initCommentChar, string &finalCommentChar);
+    // Asks whether a file with an unrecognized extension gets a comment header and,
+    // if so, for its opening and optional closing comment syntax. Returns true and
+    // sets both outputs (finalCommentChar is "" when there is no closing syntax)
+    // when a header is wanted. Returns false, leaving the outputs untouched, when
+    // the answer is no or the input ends at any of the prompts.
+    static bool RequireHeaderAssistance(const string& fileName, string &initCommentChar, string &finalCommentChar,
+                                        istream& in = cin, ostream& out = cout);
 };
 
 #endif

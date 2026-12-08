@@ -39,22 +39,19 @@ int ManyFileBehavior::CreateCode() {
             // Decision in case file already exist
             if (Helper::fileExist(fileName)){
                 cout << "File " << fileName << " already exists in this directory. If you continue its content will be replaced" << endl;
-                string chose;
                 cout << "Do you want to continue (Y/n): ";
-                getline(cin, chose);
-                if (!Helper::questionReceptor(chose, "y")) {
+                // At EOF the default (yes) still applies here; CNH-21 makes EOF mean no.
+                if (!Helper::questionReceptor("y").value_or(true)) {
                     continue;
                 }
                 remove(fileName.c_str());
             }
 
-            bool uknownFileWantsCommentHeader = false;
-            bool isUnknownFile = false;
-            if (!engine.IsFileExtensionTypeSupported(fileName)) {
-                isUnknownFile = true;
-                comment = "";
-                commentClosureOpt = "";
-                Helper::RequireHeaderAssistance(fileName, comment, commentClosureOpt);
+            bool isUnknownFile = !engine.IsFileExtensionTypeSupported(fileName);
+            if (isUnknownFile && !Helper::RequireHeaderAssistance(fileName, comment, commentClosureOpt)) {
+                // No header wanted (or no input left): write the file without comment markers.
+                comment.clear();
+                commentClosureOpt.clear();
             }
 
             try

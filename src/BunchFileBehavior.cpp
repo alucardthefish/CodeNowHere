@@ -37,11 +37,11 @@ int  BunchFileBehavior::CreateCode() {
         return 0;
     }
 
-    bool uknownFileWantsCommentHeader = false;
-    bool isUnknownFile = false;
-    if (!engine.IsFileExtensionTypeSupported(ext)) {
-        isUnknownFile = true;
-        uknownFileWantsCommentHeader = Helper::RequireHeaderAssistance(fileName, comment, commentClosureOpt);
+    bool isUnknownFile = !engine.IsFileExtensionTypeSupported(ext);
+    if (isUnknownFile && !Helper::RequireHeaderAssistance(fileName, comment, commentClosureOpt)) {
+        // No header wanted (or no input left): write the files without comment markers.
+        comment.clear();
+        commentClosureOpt.clear();
     }
 
     for (int i = 0; i < numOfFiles; i++)
