@@ -5,30 +5,164 @@
 // Description: Implement util methods
 // ****************************************************************************
 
+// windows.h goes before Helper.h, whose `using namespace std` would make its
+// `byte` typedef ambiguous with std::byte.
+#if defined(_WIN32)
+#  ifndef WIN32_LEAN_AND_MEAN
+#    define WIN32_LEAN_AND_MEAN
+#  endif
+#  ifndef NOMINMAX
+#    define NOMINMAX
+#  endif
+#  include <windows.h>
+#elif defined(__APPLE__)
+#  include <mach-o/dyld.h>
+#endif
+
 #include "../headers/Helper.h"
 #include <algorithm>
+#include <cstdint>
+#include <cstdlib>
 #include <cstring>
 #include <filesystem>
+#include <stdexcept>
+#include <system_error>
 
 using namespace std;
 namespace fs = std::filesystem;
 
-// Helper method to find resources in multiple candidate paths
-string Helper::findResourcePath(const vector<string>& candidatePaths) {
-    for (const auto& path : candidatePaths) {
-        try {
-            if (!path.empty() && fs::exists(path) && fs::is_directory(path)) {
-                return path;
-            }
-        } catch (const fs::filesystem_error&) {
-            // Path doesn't exist or can't be accessed, continue to next candidate
-            continue;
-        }
+namespace {
+
+// Install-time layout, passed in by CMake (see the top-level CMakeLists.txt).
+// CNH_DATADIR_FROM_BINDIR: the data directory relative to the executable's directory.
+// CNH_DATADIR: the absolute data directory for the configured install prefix.
+fs::path dataDirFromBinDir() {
+#ifdef CNH_DATADIR_FROM_BINDIR
+    return fs::path(CNH_DATADIR_FROM_BINDIR);
+#else
+    return fs::path("..") / "share" / "cnh";
+#endif
+}
+
+bool isDirectory(const fs::path& path) {
+    std::error_code ec;
+    return !path.empty() && fs::is_directory(path, ec);
+}
+
+// UTF-8 text of a path, for messages. Never throws, unlike path::string() on
+// Windows for characters outside the active code page.
+string displayPath(const fs::path& path) {
+    const auto utf8 = path.u8string();
+    return string(utf8.begin(), utf8.end());
+}
+
+fs::path resolveResourceDir(const string& what, const char* envName, const string& subdir) {
+    const Helper::ResourceDirLookup lookup =
+        Helper::lookupResourceDir(envName, getenv(envName), Helper::installedDataDirs(subdir));
+    if (lookup.found.empty()) {
+        throw runtime_error(Helper::describeLookupFailure(what, envName, lookup));
     }
-    
-    // If no path found, return the first candidate as fallback
-    // (typically the local development path or relative path)
-    return candidatePaths.empty() ? "" : candidatePaths[0];
+    return lookup.found;
+}
+
+} // namespace
+
+fs::path Helper::getExecutableDir() {
+    fs::path exe;
+#if defined(_WIN32)
+    std::wstring buffer(MAX_PATH, L'\0');
+    while (true) {
+        const DWORD size = static_cast<DWORD>(buffer.size());
+        const DWORD len = GetModuleFileNameW(nullptr, buffer.data(), size);
+        if (len == 0) {
+            return {};
+        }
+        if (len < size) {
+            buffer.resize(len);
+            break;
+        }
+        // Truncated: retry with a larger buffer, up to the longest Windows path.
+        if (buffer.size() >= 32768) {
+            return {};
+        }
+        buffer.resize(buffer.size() * 2);
+    }
+    exe = fs::path(buffer);
+#elif defined(__APPLE__)
+    uint32_t size = 0;
+    _NSGetExecutablePath(nullptr, &size);
+    string buffer(size, '\0');
+    if (_NSGetExecutablePath(buffer.data(), &size) != 0) {
+        return {};
+    }
+    buffer.resize(strlen(buffer.c_str()));
+    exe = fs::path(buffer);
+#elif defined(__linux__)
+    std::error_code readError;
+    exe = fs::read_symlink("/proc/self/exe", readError);
+    if (readError) {
+        return {};
+    }
+#else
+    return {};
+#endif
+    // Follow symlinks such as /usr/local/bin/cnh -> /opt/cnh/bin/cnh, so the data
+    // directory is found next to the real install.
+    std::error_code ec;
+    const fs::path resolved = fs::weakly_canonical(exe, ec);
+    if (!ec) {
+        exe = resolved;
+    }
+    return exe.parent_path();
+}
+
+vector<fs::path> Helper::installedDataDirs(const string& subdir) {
+    vector<fs::path> dirs;
+    const fs::path exeDir = getExecutableDir();
+    if (!exeDir.empty() && exeDir.is_absolute()) {
+        dirs.push_back((exeDir / dataDirFromBinDir() / subdir).lexically_normal());
+    }
+#ifdef CNH_DATADIR
+    const fs::path compiledIn = fs::path(CNH_DATADIR) / subdir;
+    if (compiledIn.is_absolute()) {
+        dirs.push_back(compiledIn.lexically_normal());
+    }
+#endif
+    return dirs;
+}
+
+Helper::ResourceDirLookup Helper::lookupResourceDir(const string& envName, const char* envValue,
+                                                    const vector<fs::path>& candidates) {
+    ResourceDirLookup lookup;
+    if (envValue != nullptr && envValue[0] != '\0') {
+        const fs::path fromEnv(envValue);
+        if (isDirectory(fromEnv)) {
+            lookup.found = fromEnv;
+            return lookup;
+        }
+        lookup.tried.push_back(envName + "=" + envValue + " (not a directory)");
+    } else {
+        lookup.tried.push_back(envName + " (not set)");
+    }
+
+    for (const auto& candidate : candidates) {
+        if (isDirectory(candidate)) {
+            lookup.found = candidate;
+            return lookup;
+        }
+        lookup.tried.push_back(displayPath(candidate));
+    }
+    return lookup;
+}
+
+string Helper::describeLookupFailure(const string& what, const string& envName,
+                                     const ResourceDirLookup& lookup) {
+    string message = "cannot find the " + what + " directory. Looked in:";
+    for (const auto& location : lookup.tried) {
+        message += "\n  " + location;
+    }
+    message += "\nSet " + envName + " to the " + what + " directory, or reinstall cnh.";
+    return message;
 }
 
 bool Helper::validateFileName(const string& fileName)
@@ -104,77 +238,15 @@ void Helper::replaceClassName(string& className, const string& fileName) {
 }
 
 string Helper::getDataPath() {
-    // Priority 1: Check environment variable
-    char *envPath = getenv("CNH_EXTDATA");
-    if (envPath != nullptr) {
-        size_t len = strlen(envPath);
-        if (len > 0) {
-            string result(envPath);
-            // Safe string access - check length before accessing
-            if (!result.empty() && result.back() != '/' && result.back() != '\\') {
-                result += "/";
-            }
-            return result;
-        }
+    string path = resolveResourceDir("legacy data", "CNH_EXTDATA", "cnh").string();
+    if (path.back() != '/' && path.back() != '\\') {
+        path += "/";
     }
-
-    // Priority 2: Check multiple standard locations
-    vector<string> candidatePaths = {
-        // Local development paths (relative to build directory)
-        LibConstants::LOCAL_DATA,
-        // Standard Linux/Unix paths
-        "/usr/share/cnh/cnh/",
-        "/usr/local/share/cnh/cnh/",
-        // macOS paths
-        "/usr/local/share/cnh/cnh/",
-        // Windows paths (relative to installation)
-        "./share/cnh/cnh/",
-        "../share/cnh/cnh/",
-    };
-    
-    string foundPath = findResourcePath(candidatePaths);
-    // Safe string access - check length before accessing
-    if (!foundPath.empty() && foundPath.back() != '/' && foundPath.back() != '\\') {
-        foundPath += "/";
-    }
-    return foundPath;
+    return path;
 }
 
-string Helper::getTemplatePath() {
-    // Priority 1: Check environment variable
-    char *envPath = getenv("CNH_TEMPLATES");
-    if (envPath != nullptr) {
-        size_t len = strlen(envPath);
-        if (len > 0) {
-            string result(envPath);
-            // Safe string access - check length before accessing
-            if (!result.empty() && result.back() != '/' && result.back() != '\\') {
-                result += "/";
-            }
-            return result;
-        }
-    }
-
-    // Priority 2: Check multiple standard locations
-    vector<string> candidatePaths = {
-        // Local development paths (relative to build directory)
-        LibConstants::LOCAL_TEMPLATES,
-        // Standard Linux/Unix paths
-        "/usr/share/cnh/cnh_templates/",
-        "/usr/local/share/cnh/cnh_templates/",
-        // macOS paths
-        "/usr/local/share/cnh/cnh_templates/",
-        // Windows paths (relative to installation)
-        "./share/cnh/cnh_templates/",
-        "../share/cnh/cnh_templates/",
-    };
-    
-    string foundPath = findResourcePath(candidatePaths);
-    // Safe string access - check length before accessing
-    if (!foundPath.empty() && foundPath.back() != '/' && foundPath.back() != '\\') {
-        foundPath += "/";
-    }
-    return foundPath;
+fs::path Helper::getTemplatePath() {
+    return resolveResourceDir("template", "CNH_TEMPLATES", "cnh_templates");
 }
 
 string Helper::buildCopyrightLine(int year, const string& holderOrLine) {

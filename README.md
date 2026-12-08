@@ -335,6 +335,34 @@ $ cnh bunchof 5 --ext .py
 
 The created files come with blank description in their comment headers.
 
+## Templates location
+
+cnh generates files from the `.tpl` templates in its template directory. It looks for that directory in this order and uses the first one that exists:
+
+1. The `CNH_TEMPLATES` environment variable, if it is set and points to an existing directory. Use it to work with your own templates, or with the `templates/` folder of a source checkout.
+2. `share/cnh/cnh_templates` next to the executable's `bin` folder, that is `<dir of cnh>/../share/cnh/cnh_templates`. This finds the templates of any install, wherever it is: `cmake --install --prefix <anywhere>`, the Windows installer in any folder, or the `.deb` package. Symlinks to the executable are followed.
+3. The data directory compiled in at configure time: `<CMAKE_INSTALL_PREFIX>/share/cnh/cnh_templates`, for example `/usr/local/share/cnh/cnh_templates`.
+
+cnh never looks in the current directory or its parent, so a `templates/` folder in your project is never mistaken for cnh's templates.
+
+If none of these exists, cnh exits with status 1 and lists every location it tried:
+
+```sh
+$ cnh this a.py
+cnh: cannot find the template directory. Looked in:
+  CNH_TEMPLATES (not set)
+  /opt/cnh/share/cnh/cnh_templates
+  /usr/local/share/cnh/cnh_templates
+Set CNH_TEMPLATES to the template directory, or reinstall cnh.
+```
+
+To run a cnh you built but did not install, point it at the source templates:
+
+```sh
+$ CNH_TEMPLATES=$PWD/templates ./build/cnh this a.py          # Linux/macOS
+PS> $env:CNH_TEMPLATES = "$PWD\templates"; .\build\Debug\cnh.exe this a.py   # Windows
+```
+
 ## Markup and Programing Languages Supported by Now
 
 * Ada
@@ -451,6 +479,7 @@ $ make check
         $ ctest --test-dir build -C Debug --output-on-failure
         ```
     * CTest points the tests at the `templates/` and `extdata/` folders of the source tree, so they pass from any directory and without cnh installed. The `-C Debug` option is only needed with multi-config generators such as Visual Studio.
+    * The `TemplateLookup.*` tests install the build into `build/tests/e2e_installed/prefix` and run that copy of cnh, to check that it uses the installed templates and never a `templates/` folder near the current directory. See [Templates location](#templates-location).
 3. **Run the test executable directly** (optional):
     * Useful for filtering or listing tests:
         ```bash
