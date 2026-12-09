@@ -23,6 +23,7 @@ add_executable(
     ResourceLookupTest.cpp
     CliTest.cpp
     PromptTest.cpp
+    WriteFailureTest.cpp
     ../src/ICommandBehavior.cpp ../src/OnlyFileBehavior.cpp ../src/Helper.cpp ../src/cnh_structs.cpp ../src/injawrap.cpp ../src/cnhengine.cpp
     ../src/ManyFileBehavior.cpp ../src/BunchFileBehavior.cpp ../src/CodeNowHere.cpp ../src/cnh_cli.cpp ../src/docopt.cpp
 )
@@ -86,3 +87,15 @@ add_test(
             -P ${CMAKE_CURRENT_SOURCE_DIR}/e2e/PromptEofTest.cmake
 )
 set_tests_properties(Prompts.EmptyStdinEndsPromptsWithoutHeader PROPERTIES TIMEOUT 90)
+
+# End-to-end test of failed file creation (CNH-16).
+add_test(
+    NAME WriteFailures.ReportedOnStderrWithExitCodeOne
+    COMMAND ${CMAKE_COMMAND}
+            -DCNH_EXE=$<TARGET_FILE:cnh>
+            -DTEMPLATES=${CMAKE_SOURCE_DIR}/templates
+            -DEXTDATA=${CMAKE_SOURCE_DIR}/extdata
+            -DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/e2e_write_failures
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/e2e/WriteFailureTest.cmake
+)
+set_tests_properties(WriteFailures.ReportedOnStderrWithExitCodeOne PROPERTIES TIMEOUT 120)

@@ -185,7 +185,7 @@ TEST_P(TemplateValidity, Renders) {
             inja.SetValue("cnh_has_copyright", copyrightLine);
         }
 
-        // InjaWrap is used directly because CnhEngine::RenderFile swallows render errors
+        // InjaWrap is used directly to check the raw rendered text, header line included
         std::string rendered;
         ASSERT_NO_THROW(rendered = inja.RenderFile(file.string())) << name << ": rendering failed";
 

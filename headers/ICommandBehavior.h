@@ -41,7 +41,15 @@ class ICommandBehavior
     void CreateCommentHeader(int);
     void CreateMainTemplate();
     void WriteCodeNow();
-    void WriteFile(bool unknownFile = false); // new method for new approach
+    // Renders the template for fileName and writes the file, replacing any content.
+    // Throws runtime_error if no template matches, rendering fails (no file is
+    // created) or the file cannot be written (a partial file is removed).
+    void WriteFile(bool unknownFile = false);
+    // Creates fileName with WriteFile, first asking about a comment header when its
+    // type is unknown and askHeader is set. Prints "<file> created!" and returns
+    // true on success; prints "cnh: <file>: <reason>" on stderr and returns false
+    // on failure. Never throws for a per-file error.
+    bool CreateOneFile(bool askHeader = true);
     void loadArgsToCNHEngine(); // new method for new approach
     void RegisterDateOfCreation();
 
