@@ -34,13 +34,25 @@ vector<string> CnhEngine::RenderFile(const string& name) {
     auto ss = std::stringstream(rendered);
 
     string line;
+    std::getline(ss, line);  // the "!!cnh" header line is not part of the output
 
-    getline(ss, line);
     vector<string> reply;
-    while (ss)
-    {
-        std::getline(ss, line);
+    while (std::getline(ss, line)) {
+        // inja reads templates in text mode, which keeps the '\r' of CRLF line endings on
+        // Linux and macOS. Drop it, and any more of them (a file converted to CRLF twice):
+        // the line ending is chosen when the file is written.
+        while (!line.empty() && line.back() == '\r') {
+            line.pop_back();
+        }
         reply.push_back(line);
+    }
+
+    // A generated file ends with exactly one newline: drop trailing blank lines, which come
+    // from blank lines at the end of a template or from a final block that renders to nothing.
+    // Output that is blank throughout leaves no lines, and so an empty file.
+    // A line of only spaces, tabs, form feeds or vertical tabs counts as blank.
+    while (!reply.empty() && reply.back().find_first_not_of(" \t\f\v") == string::npos) {
+        reply.pop_back();
     }
 
     return reply;

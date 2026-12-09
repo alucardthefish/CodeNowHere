@@ -203,6 +203,42 @@ TEST_P(TemplateValidity, Renders) {
     }
 }
 
+// The template itself renders to output that ends with exactly one newline and no
+// blank last line (CNH-23). CnhEngine::RenderFile drops trailing blank lines anyway;
+// this keeps the shipped templates clean, so the generated file is what the template shows.
+TEST_P(TemplateValidity, RawOutputEndsWithOneNewline) {
+    const fs::path& file = GetParam();
+    const std::string name = file.filename().string();
+
+    for (bool withCopyright : {false, true}) {
+        SCOPED_TRACE(withCopyright ? "copyright on" : "copyright off");
+
+        InjaWrap inja;
+        inja.SetValue("cnh_date", "Sun Dec 06 12:00:00 2026");
+        inja.SetValue("cnh_file", "sample_file.src");
+        inja.SetValue("cnh_name", "Ada Lovelace");
+        inja.SetValue("cnh_description", "Fixed test description");
+        inja.SetValue("cnh_comment", "//");
+        if (withCopyright) {
+            inja.SetValue("cnh_has_copyright", Helper::buildCopyrightLine(2026, "Ada Lovelace"));
+        }
+
+        std::string rendered;
+        ASSERT_NO_THROW(rendered = inja.RenderFile(file.string())) << name << ": rendering failed";
+
+        // Drop the header line, and the '\r' of a CRLF checkout: only the end of the text matters here
+        const size_t newline = rendered.find('\n');
+        std::string body = newline == std::string::npos ? "" : rendered.substr(newline + 1);
+        std::erase(body, '\r');
+
+        ASSERT_TRUE(body.ends_with('\n')) << name << ": output does not end with a newline";
+        const size_t lastLineStart = body.find_last_of('\n', body.size() - 2);
+        const std::string lastLine = body.substr(lastLineStart == std::string::npos ? 0 : lastLineStart + 1);
+        EXPECT_NE(lastLine.find_first_not_of(" \t\f\v\n"), std::string::npos)
+            << name << ": output ends with a blank line";
+    }
+}
+
 INSTANTIATE_TEST_SUITE_P(Templates, TemplateValidity, ::testing::ValuesIn(listTemplates()), templateTestName);
 
 // ---------------------------------------------------------------------------

@@ -363,6 +363,12 @@ $ CNH_TEMPLATES=$PWD/templates ./build/cnh this a.py          # Linux/macOS
 PS> $env:CNH_TEMPLATES = "$PWD\templates"; .\build\Debug\cnh.exe this a.py   # Windows
 ```
 
+### End of a generated file
+
+Every generated file ends with exactly one newline and no blank last line, as POSIX text files do. Blank lines at the end of a template's output are dropped, so a template may end with or without a newline, or with blank lines, and the result is the same. If a template's output is blank throughout, the file is created empty.
+
+Lines end with `\n` on Linux and macOS and with `\r\n` on Windows, whatever line endings the template file has.
+
 ## Markup and Programing Languages Supported by Now
 
 * Ada

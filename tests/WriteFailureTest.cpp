@@ -5,6 +5,7 @@
 // Description: Unit tests for failed file creation (CNH-16): render and write
 //              errors propagate, no empty file is left behind, only files that
 //              were really written are counted, and CreateCode returns 1.
+//              Also checks that a written file ends with one newline (CNH-23).
 // ****************************************************************************
 
 #include <cstdlib>
@@ -15,6 +16,7 @@
 #include <stdexcept>
 #include <string>
 #include <system_error>
+#include <utility>
 #include <vector>
 
 #include "../headers/BunchFileBehavior.h"
@@ -34,6 +36,18 @@ namespace fs = std::filesystem;
 const char kGoodTemplate[] = "!!cnh {\"suffix\":[\"py\",\"js\"]}\nFile: {{ cnh_file }}\nAuthor: {{ cnh_name }}\n";
 // The expression is never closed: inja fails to parse the body.
 const char kBrokenTemplate[] = "!!cnh {\"suffix\":\"brk\"}\nFile: {{ cnh_file \n";
+// Ends with blank lines, some of them only spaces, a form feed or a vertical tab, and a final
+// block that renders to nothing.
+const char kTrailingTemplate[] =
+    "!!cnh {\"suffix\":\"trl\"}\nFile: {{ cnh_file }}\n\n  \n\f\n \v\t\n{% if false %}\nnever\n{% endif %}\n\n";
+// The last line has no newline.
+const char kNoEolTemplate[] = "!!cnh {\"suffix\":\"noeol\"}\nFile: {{ cnh_file }}";
+// CRLF line endings and a blank CRLF line at the end.
+const char kCrlfTemplate[] = "!!cnh {\"suffix\":\"crlf\"}\r\nFile: {{ cnh_file }}\r\nAuthor: {{ cnh_name }}\r\n\r\n";
+// Converted to CRLF twice: lines end with "\r\r\n".
+const char kDoubleCrlfTemplate[] = "!!cnh {\"suffix\":\"crlf2\"}\r\r\nFile: {{ cnh_file }}\r\r\nAuthor: {{ cnh_name }}\r\r\n";
+// Renders to blank lines only.
+const char kBlankTemplate[] = "!!cnh {\"suffix\":\"blank\"}\n\n  \n{% if false %}\nnever\n{% endif %}\n";
 
 void setEnv(const char* name, const std::optional<std::string>& value) {
 #ifdef _WIN32
@@ -47,6 +61,7 @@ void setEnv(const char* name, const std::optional<std::string>& value) {
 #endif
 }
 
+// Reads in text mode: on Windows "\r\n" reads back as "\n".
 std::string readFile(const fs::path& file) {
     std::ifstream in(file);
     std::stringstream content;
@@ -54,9 +69,34 @@ std::string readFile(const fs::path& file) {
     return content.str();
 }
 
+// Reads the bytes on disk, with no line-ending translation.
+std::string readBytes(const fs::path& file) {
+    std::ifstream in(file, std::ios::binary);
+    std::stringstream content;
+    content << in.rdbuf();
+    return content.str();
+}
+
+// Writes the bytes given, with no line-ending translation, so a CRLF fixture is CRLF on every OS.
 void writeFile(const fs::path& file, const std::string& content) {
-    std::ofstream out(file);
+    std::ofstream out(file, std::ios::binary);
     out << content;
+}
+
+// `text` as WriteFile puts it on disk: lines end with "\r\n" on Windows, "\n" elsewhere.
+std::string withNativeLineEndings(const std::string& text) {
+#ifdef _WIN32
+    std::string native;
+    for (char c : text) {
+        if (c == '\n') {
+            native += '\r';
+        }
+        native += c;
+    }
+    return native;
+#else
+    return text;
+#endif
 }
 
 bool contains(const std::string& text, const std::string& part) {
@@ -69,8 +109,9 @@ public:
     int CreateCode() override { return 0; }
 };
 
-// Runs in a fresh work directory, with CNH_TEMPLATES pointing at two fixture
-// templates: good.tpl (py, js) and broken.tpl (brk, does not render).
+// Runs in a fresh work directory, with CNH_TEMPLATES pointing at the fixture
+// templates: good.tpl (py, js), broken.tpl (brk, does not render) and the
+// end-of-file cases trailing.tpl, noeol.tpl, crlf.tpl, crlf2.tpl and blank.tpl.
 class WriteFailureTest : public ::testing::Test {
 protected:
     void SetUp() override {
@@ -84,6 +125,11 @@ protected:
         fs::create_directories(work_);
         writeFile(templates_ / "good.tpl", kGoodTemplate);
         writeFile(templates_ / "broken.tpl", kBrokenTemplate);
+        writeFile(templates_ / "trailing.tpl", kTrailingTemplate);
+        writeFile(templates_ / "noeol.tpl", kNoEolTemplate);
+        writeFile(templates_ / "crlf.tpl", kCrlfTemplate);
+        writeFile(templates_ / "crlf2.tpl", kDoubleCrlfTemplate);
+        writeFile(templates_ / "blank.tpl", kBlankTemplate);
 
         const char* current = std::getenv("CNH_TEMPLATES");
         if (current != nullptr) {
@@ -168,6 +214,34 @@ TEST_F(WriteFailureTest, WriteFileReplacesExistingContent) {
     const std::string content = readFile(work_ / "ok.py");
     EXPECT_TRUE(contains(content, "File: ok.py")) << content;
     EXPECT_FALSE(contains(content, "OLD CONTENT")) << content;
+}
+
+// A generated file ends with exactly one newline and no blank last line, and its lines
+// end with "\r\n" on Windows and "\n" elsewhere, whatever the template uses (CNH-23).
+TEST_F(WriteFailureTest, WriteFileEndsWithExactlyOneNewline) {
+    const std::vector<std::pair<std::string, std::string>> cases = {
+        {"ok.py", "File: ok.py\nAuthor: Joe\n"},      // template ends with one newline
+        {"x.trl", "File: x.trl\n"},                   // template ends with blank lines
+        {"x.noeol", "File: x.noeol\n"},               // template has no final newline
+        {"x.crlf", "File: x.crlf\nAuthor: Joe\n"},    // template has CRLF line endings
+        {"x.crlf2", "File: x.crlf2\nAuthor: Joe\n"},  // template has "\r\r\n" line endings
+    };
+    for (const auto& [fileName, expected] : cases) {
+        SCOPED_TRACE(fileName);
+        WriteOnlyBehavior behavior;
+        behavior.feed(cnh::initForOptionThis(fileName, "Joe", "", false));
+        behavior.WriteFile();
+        EXPECT_EQ(withNativeLineEndings(expected), readBytes(work_ / fileName));
+    }
+}
+
+// Output that is blank throughout gives an empty file, not a file with one blank line.
+TEST_F(WriteFailureTest, WriteFileCreatesAnEmptyFileForBlankOutput) {
+    WriteOnlyBehavior behavior;
+    behavior.feed(cnh::initForOptionThis("x.blank", "Joe", "", false));
+    behavior.WriteFile();
+    ASSERT_TRUE(fs::exists(work_ / "x.blank"));
+    EXPECT_EQ("", readBytes(work_ / "x.blank"));
 }
 
 // ------------------------------------------------------------------------ this

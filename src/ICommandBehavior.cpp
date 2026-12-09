@@ -146,6 +146,9 @@ void ICommandBehavior::WriteFile(bool unknownFile)
     if (!file) {
         throw std::runtime_error("cannot open for writing" + describeErrno());
     }
+    // RenderFile drops trailing blank lines, so the file ends with exactly one newline.
+    // '\n' instead of a flush per line; a write error, whenever the buffer is written
+    // out, sets failbit or badbit and is caught by the check after close.
     for (const auto& line : result) {
         file << line << '\n';
     }
