@@ -24,4 +24,3 @@ _start:
 section     .data
 msg     db  'Hello world',0xa
 len     equ $ - msg
-
