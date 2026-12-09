@@ -11,8 +11,21 @@
 #include <sstream>
 #include <stdexcept>
 #include <limits>
+#include <cerrno>
+#include <filesystem>
+#include <system_error>
 
 using namespace std;
+
+namespace {
+
+// ": <reason>" for the current errno, or "" when the library did not set it.
+string describeErrno() {
+    const int error = errno;
+    return error != 0 ? ": " + std::generic_category().message(error) : "";
+}
+
+} // namespace
 
 
 fstream ICommandBehavior::startUsingFile() {
@@ -125,12 +138,42 @@ void ICommandBehavior::WriteFile(bool unknownFile)
         throw std::runtime_error("No templates found for file: " + fileName);
     }
 
+    // Render before touching the file: a template error must not leave an empty file behind
     auto result = engine.RenderFile(std::get<0>(templates[0]).string());
-    fstream file = startUsingFile();
-    for (auto& line: result) {
-        file << line << endl;
+
+    errno = 0;
+    ofstream file(fileName, ios::out | ios::trunc);
+    if (!file) {
+        throw std::runtime_error("cannot open for writing" + describeErrno());
+    }
+    for (const auto& line : result) {
+        file << line << '\n';
     }
     file.close();
+    if (file.fail()) {
+        const string reason = describeErrno();
+        std::error_code ignored;
+        std::filesystem::remove(fileName, ignored);  // do not leave a partial file behind
+        throw std::runtime_error("write failed" + reason);
+    }
+}
+
+bool ICommandBehavior::CreateOneFile(bool askHeader)
+{
+    try {
+        bool isUnknownFile = !engine.IsFileExtensionTypeSupported(fileName);
+        if (isUnknownFile && askHeader && !Helper::RequireHeaderAssistance(fileName, comment, commentClosureOpt)) {
+            // No header wanted (or no input left): write the file without comment markers.
+            comment.clear();
+            commentClosureOpt.clear();
+        }
+        WriteFile(isUnknownFile);
+    } catch (const std::exception& e) {
+        cerr << "cnh: " << fileName << ": " << e.what() << endl;
+        return false;
+    }
+    cout << fileName << " created!" << endl;
+    return true;
 }
 
 void ICommandBehavior::loadArgsToCNHEngine()

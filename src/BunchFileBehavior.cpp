@@ -17,8 +17,8 @@ int  BunchFileBehavior::CreateCode() {
 
     if (!ValidateExt(ext))
     {
-        cout << "The extension option --ext must start with a dot. For instance: '.py'" << endl;
-        return 0;
+        cerr << "cnh: the extension option --ext must start with a dot. For instance: '.py'" << endl;
+        return 1;
     }
 
     bool isUnknownFile = !engine.IsFileExtensionTypeSupported(ext);
@@ -28,6 +28,7 @@ int  BunchFileBehavior::CreateCode() {
         commentClosureOpt.clear();
     }
 
+    bool anyFailed = false;
     for (int i = 0; i < numOfFiles; i++)
     {
         string mFileName = "File";
@@ -37,20 +38,14 @@ int  BunchFileBehavior::CreateCode() {
         fileName = mFileName;
 
         if (!Helper::fileExist(fileName)) { // File is created only if it doesn't already exist
-
-            try
-            {
-                WriteFile(isUnknownFile);
-                cout << fileName << " created!" << endl;
-            }
-            catch(const std::exception& e)
-            {
-                cout << "An error occurred: " << e.what() << endl;
+            // The header question was asked once above, for the whole bunch
+            if (!CreateOneFile(false)) {
+                anyFailed = true;
             }
         } // ends fileExists
     } // ends for
 
-    return 0;
+    return anyFailed ? 1 : 0;
 }
 
 

@@ -21,6 +21,8 @@ public:
     void LoadDataFile(string_view file);
     string GetValue(string_view name);
 
+    // Renders the template file `name` and returns its lines without the "!!cnh"
+    // header line. Throws runtime_error naming the template if rendering fails.
     vector<string> RenderFile(const string& name);
     vector<tuple<fs::path, string>> FindTemplates(string_view fileName);
     bool IsFileExtensionTypeSupported(string ext);

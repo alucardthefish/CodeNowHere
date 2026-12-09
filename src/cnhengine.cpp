@@ -1,4 +1,5 @@
 #include <locale>
+#include <stdexcept>
 
 #include "../headers/cnhengine.h"
 #include "../headers/Helper.h"
@@ -26,7 +27,8 @@ vector<string> CnhEngine::RenderFile(const string& name) {
     }
     catch(const std::exception& e)
     {
-        std::cout << e.what() << '\n';
+        // inja's messages give a line and column but not the file: name it here
+        throw std::runtime_error("cannot render template '" + name + "': " + e.what());
     }
 
     auto ss = std::stringstream(rendered);
