@@ -99,3 +99,45 @@ add_test(
             -P ${CMAKE_CURRENT_SOURCE_DIR}/e2e/WriteFailureTest.cmake
 )
 set_tests_properties(WriteFailures.ReportedOnStderrWithExitCodeOne PROPERTIES TIMEOUT 120)
+
+# End-to-end golden tests of the cnh command line (CNH-28): one test per case in
+# e2e/CliGoldenCases.cmake, comparing files, stdout and stderr with
+# e2e/golden/<case>/. After an intentional output change, re-record them with
+#   cmake --build build --target update-golden
+include(${CMAKE_CURRENT_SOURCE_DIR}/e2e/CliGoldenCases.cmake)
+foreach(case IN LISTS CNH_GOLDEN_CASES)
+    add_test(
+        NAME CliGolden.${case}
+        COMMAND ${CMAKE_COMMAND}
+                -DCASE=${case}
+                -DCNH_EXE=$<TARGET_FILE:cnh>
+                -DTEMPLATES=${CMAKE_SOURCE_DIR}/templates
+                -DEXTDATA=${CMAKE_SOURCE_DIR}/extdata
+                -DGOLDEN_DIR=${CMAKE_CURRENT_SOURCE_DIR}/e2e/golden
+                -DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/e2e_golden
+                -DBINDIR=${CMAKE_INSTALL_BINDIR}
+                -DDATADIR_FROM_BINDIR=${CNH_DATADIR_FROM_BINDIR}
+                -DINSTALL_DATADIR=${CNH_INSTALL_DATADIR}
+                -P ${CMAKE_CURRENT_SOURCE_DIR}/e2e/CliGoldenTest.cmake
+    )
+    # Each cnh run has its own 10 s limit inside the script.
+    set_tests_properties(CliGolden.${case} PROPERTIES
+        TIMEOUT 60
+        SKIP_REGULAR_EXPRESSION "CNH_TEST_SKIPPED")
+    if(case IN_LIST CNH_GOLDEN_EXPECTED_FAILURES)
+        set_tests_properties(CliGolden.${case} PROPERTIES WILL_FAIL TRUE)
+    endif()
+endforeach()
+
+# Rewrites tests/e2e/golden/ from the current cnh: runs the CliGolden tests with
+# CNH_UPDATE_GOLDEN=1. Review the resulting diff before committing it.
+add_custom_target(update-golden
+    COMMAND ${CMAKE_COMMAND} -E env CNH_UPDATE_GOLDEN=1
+            ${CMAKE_CTEST_COMMAND} --output-on-failure -R "^CliGolden[.]"
+            "$<$<BOOL:$<CONFIG>>:-C;$<CONFIG>>"
+    WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
+    COMMENT "Recording the CliGolden golden files in ${CMAKE_CURRENT_SOURCE_DIR}/e2e/golden"
+    COMMAND_EXPAND_LISTS
+    VERBATIM
+)
+add_dependencies(update-golden cnh)

@@ -1,0 +1,3 @@
+# Golden files of the end-to-end tests are compared byte for byte after the
+# output is normalised to LF, so they must be checked out with LF on every OS.
+tests/e2e/golden/** text eol=lf

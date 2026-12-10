@@ -494,6 +494,23 @@ $ make check
         ```
     * With Visual Studio the executable is at `build/tests/Debug/AllTests.exe`.
 
+#### End-to-end tests and golden files
+
+The `CliGolden.*` tests run the built `cnh` binary once per case, in a fresh directory under `build/tests/e2e_golden/`, with an empty stdin, a fixed author and the source `templates/`. Each case checks the exit code, then compares the files it creates, its stdout and its stderr with the golden files in `tests/e2e/golden/<case>/`. The creation date and the copyright year are replaced by `<DATE>` and `<YEAR>` before comparing, and Windows line endings by LF. The cases are listed in [`tests/e2e/CliGoldenCases.cmake`](tests/e2e/CliGoldenCases.cmake) and defined in [`tests/e2e/CliGoldenTest.cmake`](tests/e2e/CliGoldenTest.cmake).
+
+* Run only these tests:
+    ```bash
+    $ ctest --test-dir build -C Debug -R CliGolden --output-on-failure
+    ```
+* When a case fails, the message names the expected golden file and the actual output, written to `build/tests/e2e_golden/<case>/actual/`, so the two can be diffed.
+* **Updating golden files** after an intentional change to cnh's output: rebuild and re-record every case, then review the diff before committing it:
+    ```bash
+    $ cmake --build build --config Debug --target update-golden
+    $ git diff tests/e2e/golden/
+    ```
+  A case whose exit code or other checks fail is not re-recorded. Golden files are written with LF line endings and exactly one final newline on every OS.
+* A case that waits for a pending fix is listed in `CNH_GOLDEN_EXPECTED_FAILURES` in `CliGoldenCases.cmake` and is reported as passing while it fails. Once the fix lands, CTest reports it as failing: remove it from that list and record its golden files with `update-golden`.
+
 Every push and pull request runs the same build and tests on Linux, Windows and macOS through the [CI workflow](.github/workflows/ci.yml).
 
 # Contribution
