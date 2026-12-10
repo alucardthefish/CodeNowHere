@@ -1,0 +1,5 @@
+Creating files...
+a.py created!
+b.js created!
+c.cpp created!
+Output: 3/3 files were created

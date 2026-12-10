@@ -1,0 +1,2 @@
+The program does not recognize the extension associated to the file: 'notes.xyz'. Do you want to add a header comment to this unknown file (Y/n): 
+notes.xyz created!
