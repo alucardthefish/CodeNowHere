@@ -3,7 +3,7 @@
 #include <map>
 #include <string>
 #include "headers/CodeNowHere.h"
-#include "headers/docopt.h"
+#include <docopt/docopt.h>
 #include "headers/cnh_cli.h"
 #include "headers/Helper.h"
 

@@ -81,7 +81,7 @@ R"(Code Now Here (CNH).
             throw usage_error("--crs requires a non-empty copyright holder.");
         }
 
-        const docopt::value& fileNamesValue = valueOf(args, "<filenames>");
+        const docopt::value fileNamesValue = valueOf(args, "<filenames>");
         std::vector<std::string> fileNames = fileNamesValue.isStringList() ? fileNamesValue.asStringList() : std::vector<std::string>();
 
         int numOfFiles = 0;

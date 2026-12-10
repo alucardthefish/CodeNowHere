@@ -8,13 +8,28 @@ set(CMAKE_CXX_STANDARD_REQUIRED True)
 set(INSTALL_GTEST OFF)
 
 include(FetchContent)
+# The release archive is pinned by its SHA-256 (from the GitHub release page),
+# so a download that does not match fails the configure step. To update
+# GoogleTest, change the URL and the hash together.
 FetchContent_Declare(
   googletest
-  URL https://github.com/google/googletest/archive/03597a01ee50ed33e9dfd640b249b4be3799d395.zip
+  URL https://github.com/google/googletest/releases/download/v1.18.0/googletest-1.18.0.tar.gz
+  URL_HASH SHA256=6e3191c1455468b3fc35a417fb565c1c5071aee1b7e7f85e30cf48a98d37d8b5
 )
 # For Windows: Prevent overriding the parent project's compiler/linker settings
 set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
+# Only GoogleTest is used, not GoogleMock.
+set(BUILD_GMOCK OFF CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(googletest)
+
+# Include the GoogleTest headers as SYSTEM headers, so warnings inside them are
+# not reported in the tests. (FetchContent_Declare(... SYSTEM) does the same
+# but needs CMake 3.25.)
+foreach(gtest_target IN ITEMS gtest gtest_main)
+  get_target_property(gtest_includes ${gtest_target} INTERFACE_INCLUDE_DIRECTORIES)
+  set_target_properties(${gtest_target} PROPERTIES
+    INTERFACE_SYSTEM_INCLUDE_DIRECTORIES "${gtest_includes}")
+endforeach()
 
 add_executable(
     AllTests
@@ -25,11 +40,14 @@ add_executable(
     PromptTest.cpp
     WriteFailureTest.cpp
     ../src/ICommandBehavior.cpp ../src/OnlyFileBehavior.cpp ../src/Helper.cpp ../src/cnh_structs.cpp ../src/injawrap.cpp ../src/cnhengine.cpp
-    ../src/ManyFileBehavior.cpp ../src/BunchFileBehavior.cpp ../src/CodeNowHere.cpp ../src/cnh_cli.cpp ../src/docopt.cpp
+    ../src/ManyFileBehavior.cpp ../src/BunchFileBehavior.cpp ../src/CodeNowHere.cpp ../src/cnh_cli.cpp
 )
 target_link_libraries(
     AllTests
     GTest::gtest_main
+    docopt
+    inja
+    cnh_warnings
 )
 # Fallback resource locations for running AllTests by hand from any directory.
 # The CNH_TEMPLATES / CNH_EXTDATA environment variables still take precedence.

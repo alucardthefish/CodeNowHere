@@ -70,7 +70,7 @@ vector<tuple<fs::path, string>> CnhEngine::FindTemplates(string_view fileName) {
         suffix = fileName.substr(off + 1);
         // Fixed: Use size_t for loop counter to match string::length() return type
         for (size_t i = 0; i < suffix.length(); ++i) {
-            suffix[i] = std::tolower(static_cast<unsigned char>(suffix[i]));
+            suffix[i] = static_cast<char>(std::tolower(static_cast<unsigned char>(suffix[i])));
         }
     }
     if (suffix.empty()) {
@@ -91,24 +91,24 @@ vector<tuple<fs::path, string>> CnhEngine::FindTemplates(string_view fileName) {
             if (header.find(suffix) == string::npos || !header.starts_with("!!cnh"))
                 continue;
 
-                auto parsed = json::parse(header.substr(6));
-                if (parsed.contains("suffix")) {
-                    auto head_suff = parsed["suffix"];
-                    if (head_suff.is_array()) {
-                        for (auto& sf : head_suff) {
-                            if (sf == suffix) {
-                                {
-                                    templates.push_back({ dir_entry.path(), "" });
-                                }
+            auto parsed = json::parse(header.substr(6));
+            if (parsed.contains("suffix")) {
+                auto head_suff = parsed["suffix"];
+                if (head_suff.is_array()) {
+                    for (auto& sf : head_suff) {
+                        if (sf == suffix) {
+                            {
+                                templates.push_back({ dir_entry.path(), "" });
                             }
                         }
                     }
-                    else {
-                        if (head_suff == suffix) {
-                            templates.push_back({ dir_entry.path(), "" });
-                        }
+                }
+                else {
+                    if (head_suff == suffix) {
+                        templates.push_back({ dir_entry.path(), "" });
                     }
                 }
+            }
         }
     }
 
@@ -125,7 +125,7 @@ bool CnhEngine::IsFileExtensionTypeSupported(string ext)
         ext = ext.substr(off + 1);
         // Fixed: Use size_t for loop counter to match string::length() return type
         for (size_t i = 0; i < ext.length(); ++i) {
-            ext[i] = std::tolower(static_cast<unsigned char>(ext[i]));
+            ext[i] = static_cast<char>(std::tolower(static_cast<unsigned char>(ext[i])));
         }
     }
 
@@ -147,22 +147,22 @@ bool CnhEngine::IsFileExtensionTypeSupported(string ext)
             if (header.find(ext) == string::npos || !header.starts_with("!!cnh"))
                 continue;
 
-                auto parsed = json::parse(header.substr(6));
-                if (parsed.contains("suffix")) {
-                    auto head_suff = parsed["suffix"];
-                    if (head_suff.is_array()) {
-                        for (auto& sf : head_suff) {
-                            if (sf == ext) {
-                                return true;
-                            }
-                        }
-                    }
-                    else {
-                        if (head_suff == ext) {
+            auto parsed = json::parse(header.substr(6));
+            if (parsed.contains("suffix")) {
+                auto head_suff = parsed["suffix"];
+                if (head_suff.is_array()) {
+                    for (auto& sf : head_suff) {
+                        if (sf == ext) {
                             return true;
                         }
                     }
                 }
+                else {
+                    if (head_suff == ext) {
+                        return true;
+                    }
+                }
+            }
         }
     }
 

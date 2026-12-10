@@ -229,7 +229,8 @@ string Helper::getExtension(const string& fileName) {
         return "";
     }
     string ext = fileName.substr(dotPosition + 1);
-    std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
+    std::transform(ext.begin(), ext.end(), ext.begin(),
+                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
     return ext;
 }
 

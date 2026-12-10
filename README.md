@@ -461,7 +461,15 @@ Whether you enter a different programming language from the list above or an unk
 
 # Tests
 
-Project uses the Google Test library for Unit Testing locally as part of the code in the submodule googletest. For testing, go to tests/ directory and write some tests.
+The unit tests use [GoogleTest](https://github.com/google/googletest). CMake downloads a pinned release archive of it while configuring, and checks the archive against its SHA-256 hash, so a download that does not match fails the configure step. The tests live in the `tests/` directory.
+
+The tests are built by default. To build only cnh, without the tests and without downloading GoogleTest (no network access needed), configure with `BUILD_TESTING` off. The release scripts, the release workflow and the Docker image do this:
+
+```bash
+$ cmake -S . -B build -DBUILD_TESTING=OFF
+```
+
+cnh's own code is compiled with extra warnings (`/W4` on MSVC, `-Wall -Wextra -Wpedantic -Wconversion -Wshadow -Wsign-compare` elsewhere). The vendored libraries in `third_party/` (docopt.cpp, inja, nlohmann/json) and GoogleTest are not, and their headers are included as system headers, so their warnings are not reported. Configure with `-DCNH_WARNINGS_AS_ERRORS=ON` to turn cnh's warnings into errors, as CI does.
 
 To run the tests; type the following from base folder /
 

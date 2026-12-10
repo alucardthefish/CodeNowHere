@@ -4,15 +4,24 @@ project(cnh)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED True)
 
-# Enable compiler warnings to catch potential bugs early
-if(MSVC)
-    # MSVC warning levels
-    add_compile_options(/W4)  # Warning level 4 (highest)
-else()
-    # GCC/Clang warning flags for maximum code quality checks
-    add_compile_options(-Wall -Wextra -Wpedantic -Wconversion)
-    # Optionally treat warnings as errors (uncomment to enforce)
-    # add_compile_options(-Werror)
+# Compiler warnings for first-party code only. Targets opt in by linking
+# cnh_warnings, so GoogleTest and the vendored code in third_party/ are not
+# built with these flags. CI turns on CNH_WARNINGS_AS_ERRORS.
+option(CNH_WARNINGS_AS_ERRORS "Treat compiler warnings in cnh's own code as errors" OFF)
+add_library(cnh_warnings INTERFACE)
+target_compile_options(cnh_warnings INTERFACE
+    $<$<CXX_COMPILER_ID:MSVC>:/W4 /permissive->
+    $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra -Wpedantic -Wconversion -Wshadow -Wsign-compare>
+)
+# MSVC deprecates standard functions such as getenv and localtime in favour of
+# its own _s variants (C4996); cnh uses the portable standard ones.
+target_compile_definitions(cnh_warnings INTERFACE
+    $<$<CXX_COMPILER_ID:MSVC>:_CRT_SECURE_NO_WARNINGS>
+)
+if(CNH_WARNINGS_AS_ERRORS)
+    target_compile_options(cnh_warnings INTERFACE
+        $<IF:$<CXX_COMPILER_ID:MSVC>,/WX,-Werror>
+    )
 endif()
 
 set(CONFIG_H ${CMAKE_BINARY_DIR}/config.h)
@@ -30,10 +39,17 @@ include(GNUInstallDirs)
 set(CNH_INSTALL_DATADIR "${CMAKE_INSTALL_FULL_DATADIR}/cnh")
 file(RELATIVE_PATH CNH_DATADIR_FROM_BINDIR "${CMAKE_INSTALL_FULL_BINDIR}" "${CNH_INSTALL_DATADIR}")
 
+add_subdirectory(third_party)
 add_subdirectory(src)
-# Must be called in the top-level directory so ctest finds the tests from the build root
-enable_testing()
-add_subdirectory(tests)
+
+# Provides the BUILD_TESTING option (ON by default) and enables testing. It must
+# be in the top-level directory so ctest finds the tests from the build root.
+# Configure with -DBUILD_TESTING=OFF to build only cnh: GoogleTest is then not
+# downloaded and the configure step needs no network access.
+include(CTest)
+if(BUILD_TESTING)
+    add_subdirectory(tests)
+endif()
 # install(DIRECTORY "extdata/"
 #   DESTINATION "${CMAKE_INSTALL_PREFIX}/cnh"
 #   FILES_MATCHING PATTERN *.tpl)
