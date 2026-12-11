@@ -159,3 +159,17 @@ add_custom_target(update-golden
     VERBATIM
 )
 add_dependencies(update-golden cnh)
+
+# With CNH_SANITIZE, the end-to-end tests above run cnh with these sanitizer
+# options (CNH-34). A sanitizer report then ends cnh with exit code 86 instead
+# of the default 1, so a test that expects cnh to exit 1 still fails on a
+# report. (abort_on_error would not help: `cmake -E env`, which the scripts run
+# cnh through, turns a SIGABRT into exit code 1.) The GoogleTest tests need no
+# options: any report makes AllTests exit non-zero and the test fail.
+if(CNH_SANITIZE)
+    get_property(cnh_e2e_tests DIRECTORY PROPERTY TESTS)
+    set_property(TEST ${cnh_e2e_tests} APPEND PROPERTY ENVIRONMENT
+        "ASAN_OPTIONS=exitcode=86"
+        "UBSAN_OPTIONS=exitcode=86:print_stacktrace=1"
+    )
+endif()

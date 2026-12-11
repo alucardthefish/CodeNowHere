@@ -27,7 +27,9 @@ target_compile_definitions(cnh PRIVATE
 # libstdc++ version of the target system. These flags are GCC/MinGW-specific:
 # AppleClang and Clang with libc++ have no libstdc++ to link statically.
 # std::filesystem is part of the standard library since GCC 9, so no separate
-# filesystem library is linked.
-if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+# filesystem library is linked. A sanitized build (CNH_SANITIZE) links them
+# dynamically: the sanitizer runtimes intercept libstdc++ functions, which
+# does not work with a static copy.
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND NOT CNH_SANITIZE)
     target_link_options(cnh PRIVATE -static-libgcc -static-libstdc++)
 endif()
