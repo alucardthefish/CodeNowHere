@@ -35,3 +35,31 @@ jobs:
             echo "$status"
             exit 1
           fi
+
+  # AddressSanitizer + UndefinedBehaviorSanitizer build of cnh, the unit tests
+  # and the end-to-end tests (CNH-34). Any sanitizer report fails a test.
+  sanitize:
+    name: sanitize (ASan + UBSan, ubuntu-latest)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DCNH_WARNINGS_AS_ERRORS=ON -DCNH_SANITIZE=ON
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Check that tests left no files behind
+        run: |
+          status="$(git status --porcelain)"
+          if [ -n "$status" ]; then
+            echo "Tests left files in the working tree:"
+            echo "$status"
+            exit 1
+          fi

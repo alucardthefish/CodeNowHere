@@ -519,7 +519,26 @@ The `CliGolden.*` tests run the built `cnh` binary once per case, in a fresh dir
   A case whose exit code or other checks fail is not re-recorded. Golden files are written with LF line endings and exactly one final newline on every OS.
 * A case that waits for a pending fix is listed in `CNH_GOLDEN_EXPECTED_FAILURES` in `CliGoldenCases.cmake` and is reported as passing while it fails. Once the fix lands, CTest reports it as failing: remove it from that list and record its golden files with `update-golden`.
 
-Every push and pull request runs the same build and tests on Linux, Windows and macOS through the [CI workflow](.github/workflows/ci.yml).
+Every push and pull request runs the same build and tests on Linux, Windows and macOS through the [CI workflow](.github/workflows/ci.yml), plus a Linux build with sanitizers (see [Sanitizers](#sanitizers-asan--ubsan)).
+
+# Development
+
+## Sanitizers (ASan + UBSan)
+
+Configure with `-DCNH_SANITIZE=ON` to build cnh, the tests and the vendored libraries with [AddressSanitizer](https://clang.llvm.org/docs/AddressSanitizer.html) and [UndefinedBehaviorSanitizer](https://clang.llvm.org/docs/UndefinedBehaviorSanitizer.html). They report memory errors (buffer overflows, use after free, leaks) and undefined behaviour (signed overflow, invalid shifts, misaligned access, ...) at the moment they happen, with a stack trace. This needs GCC or Clang on Linux or macOS; MSVC is not supported and the configure step stops with an error.
+
+```bash
+$ cmake -S . -B build-san -DCMAKE_BUILD_TYPE=Debug -DCNH_SANITIZE=ON
+$ cmake --build build-san
+$ ctest --test-dir build-san --output-on-failure
+```
+
+* A UBSan report stops the program (`-fno-sanitize-recover=undefined`) instead of printing a warning and going on, so the test that triggered it fails.
+* CTest runs the end-to-end tests with `ASAN_OPTIONS=exitcode=86` and `UBSAN_OPTIONS=exitcode=86:print_stacktrace=1`. A sanitizer report then ends cnh with exit code 86, not the default 1, so a test that expects cnh to fail with exit code 1 still catches it. When running `cnh` by hand, set the same variables, or look for `ERROR: AddressSanitizer` or `runtime error:` on stderr.
+* With GCC, a sanitized build does not link libstdc++ statically (as release builds do): the sanitizer runtimes need the shared one.
+* Use a separate build directory, as above: the option changes the flags of every target.
+
+The `sanitize` job of the [CI workflow](.github/workflows/ci.yml) runs this build and the full test suite on Linux with GCC on every push and pull request.
 
 # Contribution
 
