@@ -14,7 +14,7 @@
 #include "../headers/CodeNowHere.h"
 #include "../headers/cnh_cli.h"
 #include "../headers/cnh_structs.h"
-#include "../headers/docopt.h"
+#include <docopt/docopt.h>
 
 #include "gtest/gtest.h"
 

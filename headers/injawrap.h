@@ -1,7 +1,7 @@
 #pragma once
 #include <string>
 #include <string_view>
-#include "inja.hpp"
+#include <inja/inja.hpp>
 
 using json = nlohmann::json;
 using std::string;

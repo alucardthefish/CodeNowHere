@@ -213,9 +213,9 @@ void ICommandBehavior::RegisterDateOfCreation() {
 }
 
 
-string ICommandBehavior::getLang(string fileName) {
+string ICommandBehavior::getLang(string filePath) {
     // Getting the extension of the file
-	string ext = "." + Helper::getExtension(fileName);
+	string ext = "." + Helper::getExtension(filePath);
     ifstream file;
     string fileOfLanguages = Helper::getDataPath() + "lang.dat";
     string language = "";
@@ -353,7 +353,7 @@ std::string ICommandBehavior::includeHeaderAttribute(std::string title, std::str
     std::string space = " ";
     size_t tmpSize = title.size() + 2;
     //int tmpSize = chain.size();
-    size_t newLineTmpSize = size + (comment.size());
+    size_t newLineTmpSize = static_cast<size_t>(size) + comment.size();
 
     // Read and process each word.
     while (iss >> word) {
@@ -381,17 +381,18 @@ std::string ICommandBehavior::includeHeaderAttribute(std::string title, std::str
 }
 
 bool ICommandBehavior::isSpecialChar(char letter) {
-    bool flag = (letter >= 27 && letter <= 127);
-    return !flag;
+    // Compare as unsigned so bytes above 127 count as special whether char is
+    // signed or unsigned.
+    unsigned char byte = static_cast<unsigned char>(letter);
+    return byte < 27 || byte > 127;
 }
 
-int ICommandBehavior::getStringLength(std::string word) {
-    int specialChars = 0;
-    size_t wordLength = word.length();
-    for (int i = 0; i < wordLength; i++) {
-        if (isSpecialChar(word[i])) {
+size_t ICommandBehavior::getStringLength(std::string word) {
+    size_t specialChars = 0;
+    for (char letter : word) {
+        if (isSpecialChar(letter)) {
             specialChars++;
         }
     }
-    return (int)wordLength - (specialChars / 2);
+    return word.length() - (specialChars / 2);
 }

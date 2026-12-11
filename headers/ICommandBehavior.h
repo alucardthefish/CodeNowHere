@@ -53,13 +53,13 @@ class ICommandBehavior
     void loadArgsToCNHEngine(); // new method for new approach
     void RegisterDateOfCreation();
 
-    std::string getLang(std::string fileName);
+    std::string getLang(std::string filePath);
     void blowCommentByExtensions(std::string ext);
     void feed(cnh::arguments args);
     std::string nTimesThisString (std::string text, int times);
     std::string includeHeaderAttribute(std::string title, std::string text, int size);
     bool isSpecialChar(char);
-    int getStringLength(std::string);
+    size_t getStringLength(std::string);
     // Returns the process exit code: 0 on success.
     virtual int CreateCode() = 0;
     virtual ~ICommandBehavior() {};

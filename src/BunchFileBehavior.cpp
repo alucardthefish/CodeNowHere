@@ -6,6 +6,8 @@
 // ****************************************************************************
 
 #include "../headers/BunchFileBehavior.h"
+#include <algorithm>
+#include <cctype>
 #include <iostream>
 
 using namespace std;
@@ -13,7 +15,8 @@ using namespace std;
 int  BunchFileBehavior::CreateCode() {
 
     string ext = bunchExt;
-    std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
+    std::transform(ext.begin(), ext.end(), ext.begin(),
+                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
 
     if (!ValidateExt(ext))
     {

@@ -14,7 +14,7 @@
 #include <string>
 
 #include "cnh_structs.h"
-#include "docopt.h"
+#include <docopt/docopt.h>
 
 namespace cnh {
 

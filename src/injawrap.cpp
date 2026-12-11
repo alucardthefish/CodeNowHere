@@ -1,6 +1,6 @@
 #include <string>
 #include "../headers/injawrap.h"
-#include "../headers/inja.hpp"
+#include <inja/inja.hpp>
 #include "injawrap.h"
 
 InjaWrap::InjaWrap() {
@@ -11,7 +11,7 @@ InjaWrap::InjaWrap() {
         string str = args.at(0)->get<string>();
         int width = args.at(1)->get<int>();
         size_t len = str.length();
-        size_t pad = width - len;
+        size_t pad = static_cast<size_t>(width) - len; // wraps when width < len (CNH-20)
         return str + string(pad, ' ');
     });
 
@@ -19,7 +19,7 @@ InjaWrap::InjaWrap() {
 		string str = args.at(0)->get<string>();
 		int width = args.at(1)->get<int>();
 		size_t len = str.length();
-		size_t pad = width - len;
+		size_t pad = static_cast<size_t>(width) - len; // wraps when width < len (CNH-20)
 		return string(pad, ' ') +str;
 	});
 
@@ -27,7 +27,7 @@ InjaWrap::InjaWrap() {
 		string str = args.at(0)->get<string>();
 		int width = args.at(1)->get<int>();
 		size_t len = str.length();
-		size_t pad = width - len;
+		size_t pad = static_cast<size_t>(width) - len; // wraps when width < len (CNH-20)
 		return string(pad / 2, ' ') + str + string(pad / 2, ' ');
 	});
 }
