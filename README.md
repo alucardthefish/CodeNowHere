@@ -377,6 +377,7 @@ Lines end with `\n` on Linux and macOS and with `\r\n` on Windows, whatever line
 * C-INTERCAL
 * C#
 * C++
+* Carbon
 * Ceylon
 * Clojure
 * Cobol
