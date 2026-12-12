@@ -12,176 +12,146 @@ For more information on `docopt.cpp`, please see [this page](http://docopt.org/)
 
 This is a very humble project. I am not using any framework to develop this project. However, originally it uses `autotools` for generating the configuration files and the *Makefile* to build and install the project on linux systems but now we changed it to use `cmake` in order to be able to build and install in multiple system platforms. I am learning while doing, so may there be lots of mistakes and errors in designing and coding. I'll be thankful for any recommendation for improving the code.
 
-## Linux Minimum Requirements
+> This README describes the current `master` branch. The published [v3.0.0 installers](#install-a-released-version-v300) are older: they have no `--crs` option or `CNH_COPYRIGHT` variable, find their templates only as described in that section, and do not report failures through the [exit code](#exit-codes). `cnh --version` prints 3.0.0 for both.
 
-* C++11 (FOR VERSION 2.1.1 and below)
-* C++20 (FOR VERSION 3.0.0 and below)
-* cmake
+## Install a released version (v3.0.0)
 
-### Installing linux dependencies (Debian)
+Download the installer for your system from the [v3.0.0 release page](https://github.com/alucardthefish/CodeNowHere/releases/tag/v3.0.0).
 
-```sh
-$ sudo apt update
-$ sudo apt install g++
-$ sudo apt install cmake
-```
+### Linux (Debian/Ubuntu, amd64)
 
-To get the code, build, and install the CLI app; follow the commands below:
-
-
-## How to download and build CNH on Linux
+From the directory with the downloaded file:
 
 ```sh
-$ git clone https://github.com/alucardthefish/CodeNowHere.git
-$ cd CodeNowHere
-$ . ./linux_release.sh
+sudo dpkg -i cnh-linux-3.0.0.deb
+source /etc/profile.d/cnh.sh
 ```
 
-## How to install CNH on Linux/MacOS
+The second command sets `CNH_TEMPLATES`, which v3.0.0 needs to find its templates, in the current shell. New login shells set it themselves.
 
-After building you can install it in your machine this way:
+### Windows
+
+1. Run `cnh-windows-3.0.0.exe`.
+2. Add the `bin` folder of the installation to your `PATH`, for example `C:\Program Files\CodeNowHere 3.0.0\bin`.
+3. Open a new terminal, so that it sees the variables the installer set.
+
+### macOS
+
+[Build from source](#build-from-source). The `.dmg` files of v3.0.0 do not set up the template location.
+
+## Build from source
+
+CMake is the only supported build, and the commands are the same on every system.
+
+### Requirements
+
+* A C++20 compiler. CI builds with GCC on Ubuntu, Clang on macOS and Visual Studio on Windows.
+* CMake 3.20 or newer. (3.16 is enough to build; `ctest --test-dir`, used below, needs 3.20.)
+* Git
+
+On Debian/Ubuntu:
 
 ```sh
-$ sudo cmake --install release
+sudo apt update
+sudo apt install git g++ make cmake
 ```
 
-### (FOR VERSION 2.1.1 and below)
-A bash script `build_local.sh` is provided to compile it locally in the build directory. You can edit it with your compiler.
+On Windows, install [Visual Studio 2022](https://visualstudio.microsoft.com/vs/community/) (or its Build Tools) with the "Desktop development with C++" workload, and [CMake](https://cmake.org/download/).
+
+On macOS, install the Xcode command line tools (`xcode-select --install`) and CMake (`brew install cmake`).
+
+### Build
 
 ```sh
-$ ./build_local.sh
-$ cd build
-# Example
-$ ./cnh this File.ext -a "Author One" -d "Description one"
+git clone https://github.com/alucardthefish/CodeNowHere.git
+cd CodeNowHere
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+cmake --build build --config Release
 ```
 
-## Windows Minimum Requirements
+This creates `build/cnh`, or `build\Release\cnh.exe` with Visual Studio. `BUILD_TESTING=OFF` leaves out the tests; see [Tests](#tests) to build and run them. To use cnh without installing it, see [Templates location](#templates-location).
 
-* VS2022
-* cmake
+## Install
 
-### Installing dependencies on Win
-
-1. Download and install Visual Studio from: [here](https://visualstudio.microsoft.com/vs/community/)
-
-2. Download and install cmake from: [here](https://cmake.org/download/)
-
-
-## How to download and build CNH on Windows
+On Linux and macOS, this installs to `/usr/local`:
 
 ```sh
-$ git clone https://github.com/alucardthefish/CodeNowHere.git
-$ cd CodeNowHere
-$ ./win_release.cmd
+sudo cmake --install build
 ```
 
-## How to install CNH on Windows
+On Windows, run this in a terminal opened as administrator:
 
-After building you can install it in your machine this way:
-
-You need to open a CMD or PowerShell as administrator and run the following command standing on the root of the project.
-
-```PS
-$ cmake --install build
+```powershell
+cmake --install build
 ```
 
-Optional: add the cnh folder path to the PATH_ENV after completing the installation in order to have access to CNH in the whole windows system.
+It installs to the folder that the configure step prints as `CMAKE_INSTALL_PREFIX`, usually `C:\Program Files (x86)\cnh`. Add its `bin` folder to your `PATH`.
 
-## Docker environment
-
-You can run the docker image for this project which will install the dependencies, build the app and install it.
-
-First step is to build the docker image: (Make sure you're standing on project base folder called CodeNowHere)
+To install somewhere else, for example without administrator rights, pass a prefix. cnh finds its templates wherever it is installed:
 
 ```sh
-$ docker build . -t cnh:1.0.0
+cmake --install build --prefix "$HOME/cnh"
 ```
 
-Second step is to run a container from the built image
+## Uninstall
+
+### A build from source
+
+> **Warning:** do not run the CMake `uninstall` target in a source tree of v3.0.0 or older. It deletes the whole `bin` folder of the install prefix, such as `/usr/local/bin`, with every program in it.
+
+`cmake --install` lists every file it installed in `build/install_manifest.txt`. Delete those files, from the project folder used for the install.
+
+Linux and macOS (the second command removes the empty folders that are left):
 
 ```sh
-$ docker run -it --rm cnh:1.0.0 bash
+tr '\n' '\0' < build/install_manifest.txt | sudo xargs -0 rm -v
+sudo find /usr/local/share/cnh -type d -empty -delete
 ```
 
-From here you can have access to a bash console and create your files using the app.
+Windows, in a PowerShell opened as administrator:
 
-Optional: if you want to mirror the code with docker container working directory. Try this as below
+```powershell
+Get-Content build\install_manifest.txt | Remove-Item -Verbose
+```
+
+### The v3.0.0 installers
+
+* Debian/Ubuntu (the package does not remove the profile script it created):
+
+    ```sh
+    sudo dpkg -r codenowhere
+    sudo rm /etc/profile.d/cnh.sh
+    ```
+
+* Windows: use Settings > Apps, or the uninstaller in the installation folder.
+
+## Docker
+
+The image installs the dependencies, then builds and installs cnh. From the project folder:
 
 ```sh
-$ docker run -it -v $(pwd):/usr/src/cnh --rm cnh:1.0.0 bash
+docker build . -t cnh:1.0.0
+docker run -it --rm cnh:1.0.0 bash
 ```
 
-## Install/Uninstall on Linux from release tar (With autotools) FOR VERSION 2.1.1 and below
-
-You can download a version package from [release page](https://github.com/alucardthefish/CodeNowHere/releases). The package will have this format: cnh-x.y.z.tar.gz (x, y, and z are numbers).
-
-1. From the terminal, change to the directory where cnh-x.y.z.tar.gz has been downloaded.
-2. Type the following to extract the file to the current directory:
+The second command opens a shell where `cnh` is available. To work on the files of the current directory instead of a copy, mount it:
 
 ```sh
-$ tar -zxvf cnh-x.y.z.tar.gz
-```
-3. then install:
-
-```sh
-$ ./configure CXXFLAGS="-std=gnu++11"
-$ sudo make install
+docker run -it --rm -v "${PWD}:/usr/src/cnh" cnh:1.0.0 bash
 ```
 
-4. To uninstall try running from the source directory where you ran make install:
+## Version 2.1.1 and older
 
-```sh
-$ sudo make uninstall
-```
-
-# Install/Uninstall from installers FOR VERSION 3.0.0
-
-You can download the installer of your preference from [release v3.0.0 page](https://github.com/alucardthefish/CodeNowHere/releases/tag/v3.0.0).
-
-## Linux Debian AMD64
-
-1. From the terminal, navigate to the directory where installer with extension .deb has been downloaded.
-
-2. Type the following to install CNH in your system:
-
-```sh
-$ sudo dpkg -i cnh-linux-3.0.0-amd64.deb
-```
-3. then after installed you need to run the following command to complete the installation:
-
-```sh
-$ source /etc/profile.d/cnh.sh
-```
-
-4. To uninstall type in a terminal the following:
-
-```sh
-$ sudo dpkg -r CodeNowHere
-```
-
-## Windows
-
-1. Go to the downloads folder or the location where the `cnh-windows-3.0.0.exe` file was downloaded and execute it by double clicking it.
-
-2. After finish the installation process, add the executable path to the ENV VAR path (something like example below):
-
-```sh
-C:\Program Files\CodeNowHere 3.0.0\bin
-```
-
-3. To uninstall you can use the uninstaller executable you can find in the app folder or use the Windows Control Panel > Programs:
-
+These versions use autotools and C++11. Their instructions are in the [README of v2.1.1](https://github.com/alucardthefish/CodeNowHere/blob/v2.1.1/README.md), and their packages on the [release page](https://github.com/alucardthefish/CodeNowHere/releases).
 
 ## Usage
 
-Type in shell:
+This is the output of `cnh --help`:
 
-```sh
-$ cnh --help
-```
+```text
+Code Now Here (CNH).
 
-```sh
-Usage:
+    Usage:
       cnh this <filename> [-a <author>] [-d <desc>] [--cr | --crs=<holder>]
       cnh these <filenames>... [-a <author>] [--cr | --crs=<holder>]
       cnh bunchof <numfiles> [--ext=<fileext>] [-a <author>] [--cr | --crs=<holder>]
@@ -199,98 +169,85 @@ Usage:
       --ext=<fileext>                 File extension [default: .cpp]
 ```
 
-*Filename* is mandatory. Depending on the extension file it will create the header commentary.
+A file name has the form `name.ext`, and the file is created in the current directory: paths (`src/foo.cpp`) and names without an extension (`Makefile`) are rejected. The extension decides which [template](#templates) is used.
 
-### Examples:
+If the file already exists, `this` and `these` ask before replacing it. The default answer is yes, also when there is no input to read (a script, a closed stdin), so the file is then replaced. `bunchof` skips files that already exist.
 
-* Creating a python code file
-```sh
-$ cnh this sample.py
-```
+### Examples
 
-cnh generates a python file named `sample.py` with the following header comment:
-```python
-# ****************************************************************************
-# File: sample.py
-# Author: UserName
-# Created: Sun Jan  5 03:18:05 2020
-# Description:
-# ****************************************************************************
+* Create a Python file:
 
+    ```sh
+    cnh this sample.py
+    ```
 
-def main():
-    print("Hello World!")
+    This creates `sample.py`:
 
-
-if __name__ == "__main__":
-    main()
+    ```python
+    # **************************************************************************************************************
+    # File: sample.py
+    # Author: UserName
+    # Created: Sun Jan 05 03:18:05 2020
+    # Description: 
+    # **************************************************************************************************************
 
 
-
-```
-
-If option -a or --author is not passed, it takes the username from the system by default.
-
-* Creating a code file in C++ with options arguments
-```sh
-$ cnh this sample.cpp -a "John Doe" -d "Sample of code file creation"
-```
-
-cnh generates a c++ file named `sample.cpp` with the following header comment:
-
-```c++
-// ****************************************************************************
-// File: sample.cpp
-// Author: John Doe
-// Created: Sun Jan  5 03:27:15 2020
-// Description: Sample of code file creation
-// ****************************************************************************
-
-#include <iostream>
-
-using namespace std;
-
-int main(int argc, char * argv[]) {
-    cout << "Hello World" << endl;
-    return 0;
-}
-
-```
-
-* Adding copyright comment with --cr option:
-
-```sh
-$ cnh this sample.cpp -a "John Doe" -d "Sample of code file creation" --cr
-```
-
-The output would is shown below:
-
-```c++
-// ****************************************************************************
-// File: sample.cpp
-// Author: John Doe
-// Created: Thu Feb 20 17:23:41 2020
-// Copyright (C) 2020 John Doe. All rights reserved.
-// Description: Sample of code file creation
-// ****************************************************************************
+    def main():
+        print("Hello World!")
 
 
-#include <iostream>
+    if __name__ == "__main__":
+        main()
+    ```
 
-using namespace std;
+    Without `-a` or `--author`, the author is your system user name.
 
-int main(int argc, char * argv[]) {
-    cout << "Hello World" << endl;
-    return 0;
-}
-```
+* Create a C++ file with an author, a description and a copyright line:
 
-* Custom / enterprise copyright with the --crs option:
+    ```sh
+    cnh this sample.cpp -a "John Doe" -d "Sample of code file creation" --cr
+    ```
+
+    This creates `sample.cpp`:
+
+    ```c++
+    // **************************************************************************************************************
+    // File: sample.cpp
+    // Author: John Doe
+    // Created: Thu Feb 20 17:23:41 2020
+    // Copyright (C) 2020 John Doe. All rights reserved.
+    // Description: Sample of code file creation
+    // **************************************************************************************************************
+
+    #include <iostream>
+
+    using namespace std;
+
+
+    int main(int argc, char * argv[]) {
+        cout << "Hello World" << endl;
+        return 0;
+    }
+    ```
+
+* Create several files at once. Their description is left blank:
+
+    ```sh
+    cnh these MyFileA.py MyFileB.py MyFileC.cpp -a "John Doe" --cr
+    ```
+
+* Create a number of files, named `File1.py`, `File2.py` and so on:
+
+    ```sh
+    cnh bunchof 5 --ext .py
+    ```
+
+### Copyright holder
 
 When the copyright owner is not the author (for example, your employer), pass the holder with `--crs`. `--cr` and `--crs` cannot be used together.
 
 ```sh
-$ cnh this sample.cpp -a "John Doe" --crs "Acme Corp"
+cnh this acme.cpp -a "John Doe" --crs "Acme Corp"
 ```
 
 ```c++
@@ -300,7 +257,7 @@ $ cnh this sample.cpp -a "John Doe" --crs "Acme Corp"
 If the value contains `{year}`, it is used as the whole copyright line and every `{year}` is replaced by the current year:
 
 ```sh
-$ cnh this sample.cpp --crs "Copyright (C) {year} Acme Corp. Confidential and proprietary."
+cnh this secret.cpp --crs "Copyright (C) {year} Acme Corp. Confidential and proprietary."
 ```
 
 ```c++
@@ -310,45 +267,38 @@ $ cnh this sample.cpp --crs "Copyright (C) {year} Acme Corp. Confidential and pr
 To avoid typing the holder every time, set the `CNH_COPYRIGHT` environment variable. `--cr` then uses it instead of the author (`--crs` still takes precedence). Setting the variable alone doesn't add a copyright line; you still pass `--cr`.
 
 ```sh
-$ export CNH_COPYRIGHT="Acme Corp"          # Linux/macOS
-PS> $env:CNH_COPYRIGHT = "Acme Corp"        # Windows PowerShell
-$ cnh these MyFileA.py MyFileB.go --cr
+export CNH_COPYRIGHT="Acme Corp"
+cnh these MyFileD.py MyFileE.go --cr
 ```
 
-`--cr` and `--crs` also work with `bunchof`:
+In PowerShell, set it with `$env:CNH_COPYRIGHT = "Acme Corp"`.
 
-```sh
-$ cnh bunchof 3 --ext=.py --crs "Acme Corp"
-```
+## Exit codes
 
-* For creating various code files at once you can do it by passing their names as follows:
+| Code | Meaning |
+|---|---|
+| 0 | Success. Also when you answer no to replacing a file, when `bunchof` skips existing files, and for `--help` and `--version`. |
+| 1 | The command line is invalid, the template directory was not found, or at least one file could not be created. |
 
-```sh
-$ cnh these MyFileA.py MyFileB.py MyFileC.cpp -a "John Doe" --cr
-```
+Error messages go to stderr. When one file of `these` or `bunchof` fails, the others are still created.
 
-* For creating a number of code files at once without specifying names only the extension file:
+## Templates
 
-```sh
-$ cnh bunchof 5 --ext .py
-```
+cnh creates each file from a template, a `.tpl` file in its template directory.
 
-The created files come with blank description in their comment headers.
+### Templates location
 
-## Templates location
-
-cnh generates files from the `.tpl` templates in its template directory. It looks for that directory in this order and uses the first one that exists:
+cnh looks for the template directory in this order and uses the first one that exists:
 
 1. The `CNH_TEMPLATES` environment variable, if it is set and points to an existing directory. Use it to work with your own templates, or with the `templates/` folder of a source checkout.
-2. `share/cnh/cnh_templates` next to the executable's `bin` folder, that is `<dir of cnh>/../share/cnh/cnh_templates`. This finds the templates of any install, wherever it is: `cmake --install --prefix <anywhere>`, the Windows installer in any folder, or the `.deb` package. Symlinks to the executable are followed.
+2. `share/cnh/cnh_templates` next to the executable's `bin` folder, that is `<dir of cnh>/../share/cnh/cnh_templates`. This finds the templates of any install, whatever its prefix. Symlinks to the executable are followed.
 3. The data directory compiled in at configure time: `<CMAKE_INSTALL_PREFIX>/share/cnh/cnh_templates`, for example `/usr/local/share/cnh/cnh_templates`.
 
 cnh never looks in the current directory or its parent, so a `templates/` folder in your project is never mistaken for cnh's templates.
 
 If none of these exists, cnh exits with status 1 and lists every location it tried:
 
-```sh
-$ cnh this a.py
+```text
 cnh: cannot find the template directory. Looked in:
   CNH_TEMPLATES (not set)
   /opt/cnh/share/cnh/cnh_templates
@@ -356,12 +306,56 @@ cnh: cannot find the template directory. Looked in:
 Set CNH_TEMPLATES to the template directory, or reinstall cnh.
 ```
 
-To run a cnh you built but did not install, point it at the source templates:
+To run a cnh you built but did not install, point it at the source templates. On Linux and macOS:
 
 ```sh
-$ CNH_TEMPLATES=$PWD/templates ./build/cnh this a.py          # Linux/macOS
-PS> $env:CNH_TEMPLATES = "$PWD\templates"; .\build\Debug\cnh.exe this a.py   # Windows
+CNH_TEMPLATES=$PWD/templates ./build/cnh this a.py
 ```
+
+In PowerShell:
+
+```powershell
+$env:CNH_TEMPLATES = "$PWD\templates"
+.\build\Release\cnh.exe this a.py
+```
+
+### Template format
+
+The first line of a template is its header: `!!cnh`, a space, and a JSON object on the same line. `suffix` is the file extension the template is for, or a list of them, in lower case and without the dot. The header is not copied to the generated file. The rest is an [inja](https://github.com/pantor/inja) template:
+
+```text
+!!cnh {"suffix": ["demo", "dm"]}
+# File: {{ cnh_file }}
+# Author: {{ cnh_name }}
+{% if exists("cnh_has_copyright") %}
+# {{ cnh_has_copyright }}
+{% endif %}
+
+Hello World
+```
+
+A template can use these variables:
+
+| Variable | Value |
+|---|---|
+| `cnh_file` | File name |
+| `cnh_name` | Author |
+| `cnh_date` | Creation date, such as `Sun Jan 05 03:18:05 2020` |
+| `cnh_description` | Description; empty without `-d` |
+| `cnh_has_copyright` | The whole copyright line. Exists only with `--cr` or `--crs`. |
+| `cnh_comment`, `cnh_comment_closure` | Opening and closing comment markers typed by the user for an unknown extension. Each exists only if it was given. |
+
+Besides [inja's own functions](https://pantor.github.io/inja/), cnh adds these helpers, which pad a text with spaces to a given width:
+
+| Helper | Result |
+|---|---|
+| `rpad("ab", 6)` | `"ab    "` |
+| `lpad("ab", 6)` | `"    ab"` |
+| `center("ab", 6)` | `"  ab  "` |
+
+The text must not be longer than the width: if it is, the file is not created and cnh reports an error. `center` gives one space less than the width when the padding is an odd number.
+
+To add or change templates, copy the whole `templates/` folder, edit the copy and set `CNH_TEMPLATES` to it. That directory replaces the installed one, so keep `aaa_unknow.tpl`, which is used for unknown extensions. Give each extension to one template only: if two have the same one, which of them is used is not defined.
 
 ### End of a generated file
 
@@ -457,64 +451,60 @@ Lines end with `\n` on Linux and macOS and with `\r\n` on Windows, whatever line
 * Yaml
 * Zig
 
-Whether you enter a different programming language from the list above or an unknown file into the program, it will ask you for the inline comment character to create the header commentary. Otherwise, the comment header is omitted.
+For any other extension, cnh asks whether to add a comment header and which comment characters to use. If you answer no, or there is no input to read, the header is omitted.
 
 # Tests
 
 The unit tests use [GoogleTest](https://github.com/google/googletest). CMake downloads a pinned release archive of it while configuring, and checks the archive against its SHA-256 hash, so a download that does not match fails the configure step. The tests live in the `tests/` directory.
 
-The tests are built by default. To build only cnh, without the tests and without downloading GoogleTest (no network access needed), configure with `BUILD_TESTING` off. The release scripts, the release workflow and the Docker image do this:
+The tests are built by default. To build only cnh, without the tests and without downloading GoogleTest (no network access needed), configure with `BUILD_TESTING` off. `linux_release.sh`, the release workflow and the Docker image do this:
 
 ```bash
-$ cmake -S . -B build -DBUILD_TESTING=OFF
+cmake -S . -B build -DBUILD_TESTING=OFF
 ```
 
 cnh's own code is compiled with extra warnings (`/W4` on MSVC, `-Wall -Wextra -Wpedantic -Wconversion -Wshadow -Wsign-compare` elsewhere). The vendored libraries in `third_party/` (docopt.cpp, inja, nlohmann/json) and GoogleTest are not, and their headers are included as system headers, so their warnings are not reported. Configure with `-DCNH_WARNINGS_AS_ERRORS=ON` to turn cnh's warnings into errors, as CI does.
 
-To run the tests; type the following from base folder /
-
-### Run tests (FOR VERSION 2.1.1 and below)
-
-```bash
-$ make check
-```
-
-### Run tests (FOR VERSION 3.0.0)
+### Run the tests
 
 1. **Build the project**:
     * From the project root, configure and build the project and the test executable:
         ```bash
-        $ cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
-        $ cmake --build build --config Debug
+        cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON
+        cmake --build build --config Debug
         ```
 2. **Run the tests with CTest** (recommended):
     * From the project root:
         ```bash
-        $ ctest --test-dir build -C Debug --output-on-failure
+        ctest --test-dir build -C Debug --output-on-failure
         ```
-    * CTest points the tests at the `templates/` and `extdata/` folders of the source tree, so they pass from any directory and without cnh installed. The `-C Debug` option is only needed with multi-config generators such as Visual Studio.
+    * CTest points the tests at the `templates/` and `extdata/` folders of the source tree, so they pass from any directory and without cnh installed. `BUILD_TESTING=ON` is the default; it is given here because CMake remembers the `OFF` of an earlier [release build](#build) in the same folder. The `-C Debug` option is only needed with multi-config generators such as Visual Studio.
     * The `TemplateLookup.*` tests install the build into `build/tests/e2e_installed/prefix` and run that copy of cnh, to check that it uses the installed templates and never a `templates/` folder near the current directory. See [Templates location](#templates-location).
 3. **Run the test executable directly** (optional):
     * Useful for filtering or listing tests:
         ```bash
-        $ ./build/tests/AllTests --gtest_list_tests
-        $ ./build/tests/AllTests --gtest_filter='CopyrightLineTest.*'
+        ./build/tests/AllTests --gtest_list_tests
+        ./build/tests/AllTests --gtest_filter='CopyrightLineTest.*'
         ```
     * With Visual Studio the executable is at `build/tests/Debug/AllTests.exe`.
 
-#### End-to-end tests and golden files
+### Usage text in this README
+
+The `Docs.ReadmeUsageMatchesHelp` test fails when the [Usage](#usage) section differs from the output of `cnh --help`. After changing the usage text in `src/cnh_cli.cpp`, copy the new output into the README.
+
+### End-to-end tests and golden files
 
 The `CliGolden.*` tests run the built `cnh` binary once per case, in a fresh directory under `build/tests/e2e_golden/`, with an empty stdin, a fixed author and the source `templates/`. Each case checks the exit code, then compares the files it creates, its stdout and its stderr with the golden files in `tests/e2e/golden/<case>/`. The creation date and the copyright year are replaced by `<DATE>` and `<YEAR>` before comparing, and Windows line endings by LF. The cases are listed in [`tests/e2e/CliGoldenCases.cmake`](tests/e2e/CliGoldenCases.cmake) and defined in [`tests/e2e/CliGoldenTest.cmake`](tests/e2e/CliGoldenTest.cmake).
 
 * Run only these tests:
     ```bash
-    $ ctest --test-dir build -C Debug -R CliGolden --output-on-failure
+    ctest --test-dir build -C Debug -R CliGolden --output-on-failure
     ```
 * When a case fails, the message names the expected golden file and the actual output, written to `build/tests/e2e_golden/<case>/actual/`, so the two can be diffed.
 * **Updating golden files** after an intentional change to cnh's output: rebuild and re-record every case, then review the diff before committing it:
     ```bash
-    $ cmake --build build --config Debug --target update-golden
-    $ git diff tests/e2e/golden/
+    cmake --build build --config Debug --target update-golden
+    git diff tests/e2e/golden/
     ```
   A case whose exit code or other checks fail is not re-recorded. Golden files are written with LF line endings and exactly one final newline on every OS.
 * A case that waits for a pending fix is listed in `CNH_GOLDEN_EXPECTED_FAILURES` in `CliGoldenCases.cmake` and is reported as passing while it fails. Once the fix lands, CTest reports it as failing: remove it from that list and record its golden files with `update-golden`.
@@ -528,9 +518,9 @@ Every push and pull request runs the same build and tests on Linux, Windows and 
 Configure with `-DCNH_SANITIZE=ON` to build cnh, the tests and the vendored libraries with [AddressSanitizer](https://clang.llvm.org/docs/AddressSanitizer.html) and [UndefinedBehaviorSanitizer](https://clang.llvm.org/docs/UndefinedBehaviorSanitizer.html). They report memory errors (buffer overflows, use after free, leaks) and undefined behaviour (signed overflow, invalid shifts, misaligned access, ...) at the moment they happen, with a stack trace. This needs GCC or Clang on Linux or macOS; MSVC is not supported and the configure step stops with an error.
 
 ```bash
-$ cmake -S . -B build-san -DCMAKE_BUILD_TYPE=Debug -DCNH_SANITIZE=ON
-$ cmake --build build-san
-$ ctest --test-dir build-san --output-on-failure
+cmake -S . -B build-san -DCMAKE_BUILD_TYPE=Debug -DCNH_SANITIZE=ON
+cmake --build build-san
+ctest --test-dir build-san --output-on-failure
 ```
 
 * A UBSan report stops the program (`-fno-sanitize-recover=undefined`) instead of printing a warning and going on, so the test that triggered it fails.
@@ -547,10 +537,10 @@ The `static-analysis` job of the [CI workflow](.github/workflows/ci.yml) checks 
 CI uses the versions packaged for Ubuntu 24.04 (clang-tidy 18, cppcheck 2.13). Other versions may report different findings. To run both from the project folder on Ubuntu 24.04, or on Windows in WSL:
 
 ```bash
-$ sudo apt install clang-tidy cppcheck
-$ cmake -S . -B build-lint -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=OFF -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
-$ run-clang-tidy -quiet -p build-lint '/(Main|src/[^/]+)\.cpp$'
-$ cppcheck --enable=warning,style,performance,portability --std=c++20 --error-exitcode=1 --inline-suppr --quiet -I headers src Main.cpp
+sudo apt install clang-tidy cppcheck
+cmake -S . -B build-lint -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=OFF -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+run-clang-tidy -quiet -p build-lint '/(Main|src/[^/]+)\.cpp$'
+cppcheck --enable=warning,style,performance,portability --std=c++20 --error-exitcode=1 --inline-suppr --quiet -I headers src Main.cpp
 ```
 
 * The clang-tidy checks are listed in [.clang-tidy](.clang-tidy). clang-tidy needs the `compile_commands.json` that the configure step writes; nothing has to be built.
