@@ -6,7 +6,9 @@
 // ****************************************************************************
 
 #include "../headers/ICommandBehavior.h"
-#include <cstring>
+#include <algorithm>
+#include <cstdlib>
+#include <ctime>
 #include <iomanip>
 #include <sstream>
 #include <stdexcept>
@@ -15,7 +17,13 @@
 #include <filesystem>
 #include <system_error>
 
-using namespace std;
+using std::cerr;
+using std::cout;
+using std::fstream;
+using std::ifstream;
+using std::ios;
+using std::string;
+using std::stringstream;
 
 namespace {
 
@@ -36,15 +44,15 @@ fstream ICommandBehavior::startUsingFile() {
 void ICommandBehavior::CreateProlog() {
     fstream file = startUsingFile();
     if (!file.is_open()) {
-        cout << "Error while opening file" << endl;
+        cout << "Error while opening file\n";
     } else {
         string lang = getLang(fileName);
         if (lang == "html") {
-            file << "<!DOCTYPE html>" << endl;
+            file << "<!DOCTYPE html>\n";
         } else if (lang == "xml") {
-            file << "<?xml version='1.0' encoding='UTF-8'?>" << endl;
+            file << "<?xml version='1.0' encoding='UTF-8'?>\n";
         } else if (lang == "php") {
-            file << "<?php" << endl;
+            file << "<?php\n";
         }
     }
     file.close();
@@ -54,22 +62,22 @@ void ICommandBehavior::CreateCommentHeader(int headerLength = 110) {
     fstream file = startUsingFile();
     if (!file.is_open())
     {
-        cout << "Error while opening file" << endl;
+        cout << "Error while opening file\n";
     } else
     {
         RegisterDateOfCreation();
-        file << comment << " " << nTimesThisString("*", headerLength) << " " << commentClosureOpt << endl;
-        file << comment << includeHeaderAttribute("File:", fileName, headerLength) << " " << commentClosureOpt << endl;
-        file << comment << includeHeaderAttribute("Author:", author, headerLength) << " " << commentClosureOpt << endl;
-        file << comment << includeHeaderAttribute("Created:", dateOfCreation, headerLength) << " " << commentClosureOpt << endl;
+        file << comment << " " << nTimesThisString("*", headerLength) << " " << commentClosureOpt << '\n';
+        file << comment << includeHeaderAttribute("File:", fileName, headerLength) << " " << commentClosureOpt << '\n';
+        file << comment << includeHeaderAttribute("Author:", author, headerLength) << " " << commentClosureOpt << '\n';
+        file << comment << includeHeaderAttribute("Created:", dateOfCreation, headerLength) << " " << commentClosureOpt << '\n';
         if (hasCopyRight)
         {
-            string text = to_string(year);
+            string text = std::to_string(year);
             text += " " + author + ". All rights reserved. ";
-            file << comment << includeHeaderAttribute("Copyright (c)", text, headerLength) << " " << commentClosureOpt << endl;
+            file << comment << includeHeaderAttribute("Copyright (c)", text, headerLength) << " " << commentClosureOpt << '\n';
         }
-        file << comment << includeHeaderAttribute("Description:", description, headerLength)  << " " << commentClosureOpt << endl;
-        file << comment << " " << nTimesThisString("*", headerLength) << " " << commentClosureOpt << endl;
+        file << comment << includeHeaderAttribute("Description:", description, headerLength)  << " " << commentClosureOpt << '\n';
+        file << comment << " " << nTimesThisString("*", headerLength) << " " << commentClosureOpt << '\n';
     }
     file.close();
 }
@@ -77,7 +85,7 @@ void ICommandBehavior::CreateCommentHeader(int headerLength = 110) {
 void ICommandBehavior::CreateMainTemplate() {
     fstream file = startUsingFile();
     if (!file.is_open()) {
-        cout << "Error while opening file" << endl;
+        cout << "Error while opening file\n";
     } else {
         ifstream templateFile;
         string lang = getLang(fileName);
@@ -88,18 +96,18 @@ void ICommandBehavior::CreateMainTemplate() {
         try {
             templateFile.open(fileOfFunction);
 
-            file << endl << endl;
+            file << "\n\n";
 
             while(templateFile) {
 
                 string line = "";
-                getline(templateFile, line);
+                std::getline(templateFile, line);
                 Helper::replaceClassName(line, fileName);
 
-                if (line == "") {
-                    file << endl;
+                if (line.empty()) {
+                    file << '\n';
                 } else {
-                    file << line << endl;
+                    file << line << '\n';
                 }
 
                 if(!templateFile) {
@@ -107,7 +115,7 @@ void ICommandBehavior::CreateMainTemplate() {
                 }
             }
         } catch(const ifstream::failure& e) {
-            cout << "There was a problem with the extension provider:" << e.what() << endl;
+            cout << "There was a problem with the extension provider:" << e.what() << '\n';
         }
         // RAII: Let ifstream destructor handle file closing automatically
         // templateFile.close() is not needed; scoping handles cleanup
@@ -142,7 +150,7 @@ void ICommandBehavior::WriteFile(bool unknownFile)
     auto result = engine.RenderFile(std::get<0>(templates[0]).string());
 
     errno = 0;
-    ofstream file(fileName, ios::out | ios::trunc);
+    std::ofstream file(fileName, ios::out | ios::trunc);
     if (!file) {
         throw std::runtime_error("cannot open for writing" + describeErrno());
     }
@@ -172,10 +180,10 @@ bool ICommandBehavior::CreateOneFile(bool askHeader)
         }
         WriteFile(isUnknownFile);
     } catch (const std::exception& e) {
-        cerr << "cnh: " << fileName << ": " << e.what() << endl;
+        cerr << "cnh: " << fileName << ": " << e.what() << '\n';
         return false;
     }
-    cout << fileName << " created!" << endl;
+    cout << fileName << " created!\n";
     return true;
 }
 
@@ -200,7 +208,7 @@ void ICommandBehavior::loadArgsToCNHEngine()
 }
 
 void ICommandBehavior::RegisterDateOfCreation() {
-    time_t now = time(nullptr);
+    std::time_t now = std::time(nullptr);
     std::tm *ltm = std::localtime(&now);
 
     // Safe date formatting using std::put_time
@@ -213,7 +221,7 @@ void ICommandBehavior::RegisterDateOfCreation() {
 }
 
 
-string ICommandBehavior::getLang(string filePath) {
+string ICommandBehavior::getLang(const string& filePath) {
     // Getting the extension of the file
 	string ext = "." + Helper::getExtension(filePath);
     ifstream file;
@@ -229,13 +237,13 @@ string ICommandBehavior::getLang(string filePath) {
 			bool found = false;
 
 			string extensions;
-			getline(file, extensions, ':');
+			std::getline(file, extensions, ':');
 			stringstream extStreams(extensions);
 
 			file >> commentRead;
 			file.get();
 
-			while(getline(extStreams, extRead, ' ')) {
+			while(std::getline(extStreams, extRead, ' ')) {
                 if (extRead == ext) {
 					found = true;
 					language = commentRead;
@@ -248,14 +256,14 @@ string ICommandBehavior::getLang(string filePath) {
             }
         }
     } catch(const ifstream::failure& e) {
-        cout << "There was a problem with the extension provider:" << e.what() << endl;
+        cout << "There was a problem with the extension provider:" << e.what() << '\n';
     }
 
     file.close();
 	return language;
 }
 
-void ICommandBehavior::blowCommentByExtensions(string ext) {
+void ICommandBehavior::blowCommentByExtensions(const string& ext) {
 
     // Parsing the extensions with their corresponding in-line comment syntax
     ifstream file;
@@ -271,13 +279,13 @@ void ICommandBehavior::blowCommentByExtensions(string ext) {
             string commentOptRead;
 
 			string extensions;
-			getline(file, extensions, ':');
+			std::getline(file, extensions, ':');
 			stringstream extStreams(extensions);
 
 			file >> commentRead >> commentOptRead;
 			file.get();
 
-			while(getline(extStreams, extRead, ' ')) {
+			while(std::getline(extStreams, extRead, ' ')) {
 
                 if (ext == extRead) {
                     comment = commentRead;
@@ -295,21 +303,21 @@ void ICommandBehavior::blowCommentByExtensions(string ext) {
             }
         }
     } catch(const ifstream::failure& e) {
-        cout << "There was a problem with the extension provider:" << e.what() << endl;
+        cout << "There was a problem with the extension provider:" << e.what() << '\n';
     }
 
     file.close();
 }
 
 
-void ICommandBehavior::feed(cnh::arguments args) {
+void ICommandBehavior::feed(const cnh::arguments& args) {
     fileName = args.fileName;
-    char const* user = getenv("USER");
-    char const* username = getenv("USERNAME");
+    char const* user = std::getenv("USER");
+    char const* username = std::getenv("USERNAME");
     // Modernized: Use nullptr instead of NULL (C++11 standard)
     string myUser = user != nullptr ? string(user) : username != nullptr ? string(username) : string();
-    myUser = myUser != "" ? myUser : "Unknown User";
-    author = args.author != "" ? args.author : myUser;
+    myUser = !myUser.empty() ? myUser : "Unknown User";
+    author = !args.author.empty() ? args.author : myUser;
     description = args.description;
     hasCopyRight = args.copyRight || !args.copyRightHolder.empty();
     // Holder precedence: --crs value, then CNH_COPYRIGHT env var, then the author
@@ -324,7 +332,7 @@ void ICommandBehavior::feed(cnh::arguments args) {
     numOfFiles = args.numFiles;
 }
 
-std::string ICommandBehavior::nTimesThisString (std::string text, int times) {
+std::string ICommandBehavior::nTimesThisString (const std::string& text, int times) {
     // Ensure times is non-negative to prevent undefined behavior
     if (times < 0) {
         return "";
@@ -336,7 +344,7 @@ std::string ICommandBehavior::nTimesThisString (std::string text, int times) {
     return tmp;
 }
 
-std::string ICommandBehavior::includeHeaderAttribute(std::string title, std::string text, int size)
+std::string ICommandBehavior::includeHeaderAttribute(const std::string& title, const std::string& text, int size)
 {
     // Validate size parameter
     if (size <= 0) {
@@ -387,12 +395,8 @@ bool ICommandBehavior::isSpecialChar(char letter) {
     return byte < 27 || byte > 127;
 }
 
-size_t ICommandBehavior::getStringLength(std::string word) {
-    size_t specialChars = 0;
-    for (char letter : word) {
-        if (isSpecialChar(letter)) {
-            specialChars++;
-        }
-    }
-    return word.length() - (specialChars / 2);
+size_t ICommandBehavior::getStringLength(const std::string& word) {
+    const auto specialChars = std::count_if(word.begin(), word.end(),
+                                            [this](char letter) { return isSpecialChar(letter); });
+    return word.length() - (static_cast<size_t>(specialChars) / 2);
 }

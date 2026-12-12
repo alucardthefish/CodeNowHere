@@ -1,7 +1,10 @@
 #include <string>
 #include "../headers/injawrap.h"
 #include <inja/inja.hpp>
-#include "injawrap.h"
+#include <fstream>
+
+using std::string;
+using std::string_view;
 
 InjaWrap::InjaWrap() {
     _env.set_trim_blocks(true);
@@ -37,7 +40,7 @@ void InjaWrap::LoadJson(string_view fileName) {
     _data = json::parse(jf);
 }
 
-void InjaWrap::SetValue(string_view name, string value) {
+void InjaWrap::SetValue(string_view name, const string& value) {
     _data[name] = value;
 }
 

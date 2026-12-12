@@ -12,8 +12,8 @@
 class BunchFileBehavior : public ICommandBehavior
 {
     public:
-        int CreateCode();
-        bool ValidateExt(string ext);
+        int CreateCode() override;
+        bool ValidateExt(const std::string& ext);
 };
 
 #endif

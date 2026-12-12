@@ -1,0 +1,16 @@
+# clang-tidy configuration (CNH-35). CI runs it on Main.cpp and src/; README.md
+# ("Static analysis") explains how to run it locally and suppress a finding.
+#
+# There is no leading "-*", so clang-tidy's defaults (clang-analyzer-* and
+# compiler warnings, clang-diagnostic-*) run as well.
+Checks: >
+  bugprone-*, -bugprone-easily-swappable-parameters,
+  cert-err33-c, cert-err58-cpp, cert-msc50-cpp,
+  google-build-using-namespace, google-global-names-in-headers,
+  misc-unused-parameters, misc-unused-using-decls,
+  performance-unnecessary-value-param, performance-avoid-endl,
+  readability-container-size-empty, cppcoreguidelines-pro-type-member-init
+# Any finding fails the run, and with it the CI job.
+WarningsAsErrors: '*'
+# First-party headers only. Vendored code is in third_party/, outside this path.
+HeaderFilterRegex: '/headers/[^/]+\.h$'

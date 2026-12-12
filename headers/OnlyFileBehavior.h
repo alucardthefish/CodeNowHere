@@ -12,7 +12,7 @@
 class OnlyFileBehavior : public ICommandBehavior
 {
     public:
-    int CreateCode();
+    int CreateCode() override;
 };
 
 #endif
