@@ -439,6 +439,7 @@ Lines end with `\n` on Linux and macOS and with `\r\n` on Windows, whatever line
 * Rust
 * Scala
 * Scheme
+* Sere
 * Solidity
 * Sql
 * Svelte
