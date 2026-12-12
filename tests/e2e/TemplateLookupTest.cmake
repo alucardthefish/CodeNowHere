@@ -6,6 +6,8 @@
 # MODE=installed  Installs the build to a scratch prefix and runs <prefix>/bin/cnh
 #                 from myproject/app/, next to a hostile myproject/templates/evil.tpl,
 #                 with CNH_TEMPLATES unset. a.py must come from the installed template.
+#                 Then runs it with CNH_TEMPLATES pointing nowhere: the installed
+#                 templates are used, with one warning on stderr (CNH-17).
 # MODE=missing    Runs a copy of cnh that has no data directory beside it, with
 #                 CNH_TEMPLATES pointing nowhere. cnh must exit 1 and list every
 #                 location it tried. Skipped when cnh is installed on this machine,
@@ -89,6 +91,19 @@ if(MODE STREQUAL "installed")
     endif()
   endforeach()
   message(STATUS "a.py was generated from the installed template")
+
+  # A CNH_TEMPLATES that is not a directory is ignored, but not silently.
+  set(bogus "${WORK_DIR}/no_such_dir")
+  run_cnh("${cnh}" "${app_dir}" "CNH_TEMPLATES=${bogus}" these b.py c.py)
+  set(output "stdout:\n${cnh_out}\nstderr:\n${cnh_err}")
+  if(NOT cnh_rc EQUAL 0 OR NOT EXISTS "${app_dir}/b.py" OR NOT EXISTS "${app_dir}/c.py")
+    message(FATAL_ERROR "cnh did not fall back to the installed templates (${cnh_rc}).\n${output}")
+  endif()
+  string(FIND "${cnh_err}" "cnh: warning: ignoring CNH_TEMPLATES=${bogus} (not a directory)" warning_pos)
+  if(NOT warning_pos EQUAL 0 OR NOT cnh_err MATCHES "^[^\n]*\n$")
+    message(FATAL_ERROR "Expected exactly one warning about CNH_TEMPLATES.\n${output}")
+  endif()
+  message(STATUS "cnh warned about the bad CNH_TEMPLATES:\n${cnh_err}")
 
 elseif(MODE STREQUAL "missing")
   if(IS_DIRECTORY "${INSTALL_DATADIR}/cnh_templates")

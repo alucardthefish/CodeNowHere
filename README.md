@@ -294,6 +294,8 @@ cnh looks for the template directory in this order and uses the first one that e
 2. `share/cnh/cnh_templates` next to the executable's `bin` folder, that is `<dir of cnh>/../share/cnh/cnh_templates`. This finds the templates of any install, whatever its prefix. Symlinks to the executable are followed.
 3. The data directory compiled in at configure time: `<CMAKE_INSTALL_PREFIX>/share/cnh/cnh_templates`, for example `/usr/local/share/cnh/cnh_templates`.
 
+If `CNH_TEMPLATES` is set but is not an existing directory, cnh prints a warning and goes on to the install locations.
+
 cnh never looks in the current directory or its parent, so a `templates/` folder in your project is never mistaken for cnh's templates.
 
 If none of these exists, cnh exits with status 1 and lists every location it tried:
@@ -356,6 +358,8 @@ Besides [inja's own functions](https://pantor.github.io/inja/), cnh adds these h
 The text must not be longer than the width: if it is, the file is not created and cnh reports an error. `center` gives one space less than the width when the padding is an odd number.
 
 To add or change templates, copy the whole `templates/` folder, edit the copy and set `CNH_TEMPLATES` to it. That directory replaces the installed one, so keep `aaa_unknow.tpl`, which is used for unknown extensions. Give each extension to one template only: if two have the same one, which of them is used is not defined.
+
+If the header of a template cannot be used, because it is missing, is not valid JSON or has no `suffix`, cnh prints a warning that names the file, ignores that template and uses the others.
 
 ### End of a generated file
 
