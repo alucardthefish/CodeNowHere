@@ -10,6 +10,6 @@ WORKDIR /usr/src/cnh
 RUN find . -type f -print0 | xargs -0 dos2unix || true
 
 # linux_release.sh configures with -DBUILD_TESTING=OFF: the tests and GoogleTest are not built.
-RUN ./linux_release.sh
+RUN sh ./linux_release.sh
 
 RUN cmake --install release

@@ -160,6 +160,16 @@ add_custom_target(update-golden
 )
 add_dependencies(update-golden cnh)
 
+# The usage text in README.md is a copy of the output of cnh --help (CNH-37).
+add_test(
+    NAME Docs.ReadmeUsageMatchesHelp
+    COMMAND ${CMAKE_COMMAND}
+            -DCNH_EXE=$<TARGET_FILE:cnh>
+            -DREADME=${CMAKE_SOURCE_DIR}/README.md
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/e2e/ReadmeUsageTest.cmake
+)
+set_tests_properties(Docs.ReadmeUsageMatchesHelp PROPERTIES TIMEOUT 30)
+
 # With CNH_SANITIZE, the end-to-end tests above run cnh with these sanitizer
 # options (CNH-34). A sanitizer report then ends cnh with exit code 86 instead
 # of the default 1, so a test that expects cnh to exit 1 still fails on a
