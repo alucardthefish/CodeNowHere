@@ -15,15 +15,13 @@
 #include "../headers/cnh_structs.h"
 #include <memory>
 
-using namespace std;
-
 class CodeNowHere {
     private:
     cnh::arguments data;
     std::unique_ptr<ICommandBehavior> iCB; //Abstract class
 
     public:
-    CodeNowHere(cnh::arguments argStruct);
+    explicit CodeNowHere(const cnh::arguments& argStruct);
     ~CodeNowHere(); // Destructor to clean up unique_ptr
     void Controller();
     // Runs the selected command and returns the process exit code (0 = success).

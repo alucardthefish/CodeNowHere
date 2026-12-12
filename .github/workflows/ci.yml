@@ -63,3 +63,34 @@ jobs:
             echo "$status"
             exit 1
           fi
+
+  # clang-tidy and cppcheck on cnh's own code (CNH-35). Any finding fails the
+  # job. Ubuntu is pinned, not ubuntu-latest, because it decides the version of
+  # both tools: a newer one adds checks and would fail unrelated pull requests.
+  static-analysis:
+    name: static-analysis (clang-tidy + cppcheck)
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install clang-tidy and cppcheck
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang-tidy cppcheck
+          clang-tidy --version
+          cppcheck --version
+
+      # Writes build/compile_commands.json for clang-tidy; nothing is built.
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=OFF -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+
+      # The pattern selects Main.cpp and src/*.cpp, not third_party/.
+      - name: clang-tidy
+        run: run-clang-tidy -quiet -p build '/(Main|src/[^/]+)\.cpp$'
+
+      # Also runs after clang-tidy findings, so one run reports both tools.
+      - name: cppcheck
+        if: ${{ !cancelled() }}
+        run: cppcheck --enable=warning,style,performance,portability --std=c++20 --error-exitcode=1 --inline-suppr --quiet -I headers src Main.cpp

@@ -5,8 +5,6 @@
 // Description: Implement util methods
 // ****************************************************************************
 
-// windows.h goes before Helper.h, whose `using namespace std` would make its
-// `byte` typedef ambiguous with std::byte.
 #if defined(_WIN32)
 #  ifndef WIN32_LEAN_AND_MEAN
 #    define WIN32_LEAN_AND_MEAN
@@ -29,7 +27,11 @@
 #include <stdexcept>
 #include <system_error>
 
-using namespace std;
+using std::cout;
+using std::istream;
+using std::ostream;
+using std::string;
+using std::vector;
 namespace fs = std::filesystem;
 
 namespace {
@@ -59,9 +61,9 @@ string displayPath(const fs::path& path) {
 
 fs::path resolveResourceDir(const string& what, const char* envName, const string& subdir) {
     const Helper::ResourceDirLookup lookup =
-        Helper::lookupResourceDir(envName, getenv(envName), Helper::installedDataDirs(subdir));
+        Helper::lookupResourceDir(envName, std::getenv(envName), Helper::installedDataDirs(subdir));
     if (lookup.found.empty()) {
-        throw runtime_error(Helper::describeLookupFailure(what, envName, lookup));
+        throw std::runtime_error(Helper::describeLookupFailure(what, envName, lookup));
     }
     return lookup.found;
 }
@@ -96,7 +98,7 @@ fs::path Helper::getExecutableDir() {
     if (_NSGetExecutablePath(buffer.data(), &size) != 0) {
         return {};
     }
-    buffer.resize(strlen(buffer.c_str()));
+    buffer.resize(std::strlen(buffer.c_str()));
     exe = fs::path(buffer);
 #elif defined(__linux__)
     std::error_code readError;
@@ -172,17 +174,17 @@ bool Helper::validateFileName(const string& fileName)
 {
     bool result = false;
     try {
-        regex re("^[A-Za-z0-9_-]*(\\.)?[A-Za-z0-9]*(\\.)[A-Za-z0-9]+$");
-        smatch match;
-        result = regex_search(fileName, match, re) && (match.size() > 1);
-    } catch (regex_error& e) {
-        cout << "ERROR: syntax error in the regular expresion:" << e.what() << endl;
+        std::regex re("^[A-Za-z0-9_-]*(\\.)?[A-Za-z0-9]*(\\.)[A-Za-z0-9]+$");
+        std::smatch match;
+        result = std::regex_search(fileName, match, re) && (match.size() > 1);
+    } catch (const std::regex_error& e) {
+        cout << "ERROR: syntax error in the regular expresion:" << e.what() << '\n';
     }
     return result;
 }
 
 bool Helper::fileExist(const string& fileName) {
-    ifstream file;
+    std::ifstream file;
     bool state = false;
     try {
         file.open(fileName);
@@ -190,8 +192,8 @@ bool Helper::fileExist(const string& fileName) {
             state = true;
             file.close();
         }
-    } catch(const ifstream::failure& e) {
-        cout << "PROBLEM" << e.what() << endl;
+    } catch(const std::ifstream::failure& e) {
+        cout << "PROBLEM" << e.what() << '\n';
     }
     return state;
 }
@@ -206,14 +208,14 @@ bool Helper::isYes(string answer, const string& dflt) {
 
 std::optional<bool> Helper::questionReceptor(const string& dflt, istream& in) {
     string answer;
-    if (!getline(in, answer)) {
+    if (!std::getline(in, answer)) {
         return std::nullopt;
     }
     return isYes(answer, dflt);
 }
 
 bool Helper::readNonEmpty(string& value, istream& in, ostream& out) {
-    while (getline(in, value)) {
+    while (std::getline(in, value)) {
         if (!value.empty()) {
             return true;
         }
@@ -282,7 +284,7 @@ string Helper::buildCopyrightLine(int year, const string& holderOrLine) {
     }
 
     const string yearToken = "{year}";
-    const string yearText = to_string(year);
+    const string yearText = std::to_string(year);
 
     if (text.find(yearToken) != string::npos) {
         // Fully custom line: replace every {year} occurrence
@@ -303,7 +305,7 @@ string Helper::buildCopyrightLine(int year, const string& holderOrLine) {
 }
 
 string Helper::getEnvCopyrightHolder() {
-    char *envValue = getenv("CNH_COPYRIGHT");
+    const char *envValue = std::getenv("CNH_COPYRIGHT");
     if (envValue == nullptr) {
         return "";
     }
@@ -320,7 +322,7 @@ bool Helper::RequireHeaderAssistance(const string& fileName, string &initComment
     out << "'. Do you want to add a header comment to this unknown file (Y/n): ";
     std::optional<bool> wantsHeader = questionReceptor("y", in);
     if (!wantsHeader) {
-        out << endl;    // input ended: no header
+        out << '\n';    // input ended: no header
         return false;
     }
     if (!*wantsHeader) {
@@ -330,21 +332,21 @@ bool Helper::RequireHeaderAssistance(const string& fileName, string &initComment
     out << "Enter the in-line comment syntax for this type of programming language: ";
     string opening;
     if (!readNonEmpty(opening, in, out)) {
-        out << endl;
+        out << '\n';
         return false;
     }
 
-    out << endl << "Has the inline comment character entered previously a closing character? (Y/n): ";
+    out << "\nHas the inline comment character entered previously a closing character? (Y/n): ";
     std::optional<bool> hasClosing = questionReceptor("y", in);
     if (!hasClosing) {
-        out << endl;
+        out << '\n';
         return false;
     }
     string closing;
     if (*hasClosing) {
         out << "Enter the closing comment character: ";
         if (!readNonEmpty(closing, in, out)) {
-            out << endl;
+            out << '\n';
             return false;
         }
     }

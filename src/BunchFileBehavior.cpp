@@ -9,8 +9,12 @@
 #include <algorithm>
 #include <cctype>
 #include <iostream>
+#include <regex>
+#include <string>
 
-using namespace std;
+using std::cerr;
+using std::cout;
+using std::string;
 
 int  BunchFileBehavior::CreateCode() {
 
@@ -20,7 +24,7 @@ int  BunchFileBehavior::CreateCode() {
 
     if (!ValidateExt(ext))
     {
-        cerr << "cnh: the extension option --ext must start with a dot. For instance: '.py'" << endl;
+        cerr << "cnh: the extension option --ext must start with a dot. For instance: '.py'\n";
         return 1;
     }
 
@@ -35,7 +39,7 @@ int  BunchFileBehavior::CreateCode() {
     for (int i = 0; i < numOfFiles; i++)
     {
         string mFileName = "File";
-        mFileName += to_string(i+1);
+        mFileName += std::to_string(i+1);
         mFileName += ext;
 
         fileName = mFileName;
@@ -52,14 +56,14 @@ int  BunchFileBehavior::CreateCode() {
 }
 
 
-bool BunchFileBehavior::ValidateExt(string ext) {
+bool BunchFileBehavior::ValidateExt(const string& ext) {
     bool result = false;
 	try {
-		regex re("^\\.([A-Za-z0-9_-]*)$");
-		smatch match;
-		result = regex_search(ext, match, re) && (match.size() > 1);
-	} catch (regex_error& e) {
-		cout << "Error:" << e.what() << endl;
+		std::regex re("^\\.([A-Za-z0-9_-]*)$");
+		std::smatch match;
+		result = std::regex_search(ext, match, re) && (match.size() > 1);
+	} catch (const std::regex_error& e) {
+		cout << "Error:" << e.what() << '\n';
 	}
 	return result;
 }

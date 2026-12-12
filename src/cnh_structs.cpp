@@ -10,22 +10,7 @@
 
 namespace cnh {
 
-    arguments::arguments() {
-        fileName = "";
-        author = "";
-        description = "";
-        copyRight = false;
-        copyRightHolder = "";
-        fileNames = std::vector<std::string>();
-        bunchExt = "";
-        numFiles = 0;
-        optThis = false;
-        optThese = false;
-        optBunch = false;
-    }
-
-    arguments initForOptionThis(std::string fileName, std::string author, std::string desc, bool copyRight, std::string copyRightHolder) {
-        std::vector<std::string> emptyVector;
+    arguments initForOptionThis(const std::string& fileName, const std::string& author, const std::string& desc, bool copyRight, const std::string& copyRightHolder) {
         arguments ar;
         ar.fileName = fileName;
         ar.author = author;
@@ -36,7 +21,7 @@ namespace cnh {
         return ar;
     }
 
-    arguments initForOptionThese(std::vector<std::string> fileNames, std::string author, bool copyRight, std::string copyRightHolder) {
+    arguments initForOptionThese(const std::vector<std::string>& fileNames, const std::string& author, bool copyRight, const std::string& copyRightHolder) {
         arguments ar;
         ar.author = author;
         ar.fileNames = fileNames;
@@ -46,8 +31,7 @@ namespace cnh {
         return ar;
     }
 
-    arguments initForOptionBunch(int numFiles, std::string bunchExt, std::string author, bool copyRight, std::string copyRightHolder)  {
-        std::vector<std::string> emptyVector;
+    arguments initForOptionBunch(int numFiles, const std::string& bunchExt, const std::string& author, bool copyRight, const std::string& copyRightHolder)  {
         arguments ar;
         ar.author = author;
         ar.copyRight = copyRight;
@@ -59,17 +43,17 @@ namespace cnh {
     }
 
     arguments init(
-        std::string fileName, 
-        std::string author, 
-        std::string desc, 
+        const std::string& fileName, 
+        const std::string& author, 
+        const std::string& desc, 
         bool copyRight,
-        std::vector<std::string> fileNames,
-        std::string bunchExt, 
+        const std::vector<std::string>& fileNames,
+        const std::string& bunchExt, 
         int numFiles, 
         bool optThis, 
         bool optThese,
         bool optBunch,
-        std::string copyRightHolder)  {
+        const std::string& copyRightHolder)  {
 
             arguments ar;
             ar.fileName = fileName;

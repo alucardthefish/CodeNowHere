@@ -175,7 +175,7 @@ class TempDir {
 TEST_P(ICommandBehaviorTest, WriteFile) {
     // Write into a per-test temporary directory instead of the current directory
     TempDir tempDir;
-    string fileName = (tempDir.path() / "testfile.py").generic_string();
+    std::string fileName = (tempDir.path() / "testfile.py").generic_string();
     behavior_->fileName = fileName;
     behavior_->author = "Anderson";
     behavior_->description = "Test Description 2";

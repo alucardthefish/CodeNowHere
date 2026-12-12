@@ -540,6 +540,22 @@ $ ctest --test-dir build-san --output-on-failure
 
 The `sanitize` job of the [CI workflow](.github/workflows/ci.yml) runs this build and the full test suite on Linux with GCC on every push and pull request.
 
+## Static analysis (clang-tidy + cppcheck)
+
+The `static-analysis` job of the [CI workflow](.github/workflows/ci.yml) checks `Main.cpp`, `src/` and `headers/` with [clang-tidy](https://clang.llvm.org/extra/clang-tidy/) and [cppcheck](https://cppcheck.sourceforge.io/) on every push and pull request. Any finding fails it. Vendored code (`third_party/`) and the tests are not checked.
+
+CI uses the versions packaged for Ubuntu 24.04 (clang-tidy 18, cppcheck 2.13). Other versions may report different findings. To run both from the project folder on Ubuntu 24.04, or on Windows in WSL:
+
+```bash
+$ sudo apt install clang-tidy cppcheck
+$ cmake -S . -B build-lint -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=OFF -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+$ run-clang-tidy -quiet -p build-lint '/(Main|src/[^/]+)\.cpp$'
+$ cppcheck --enable=warning,style,performance,portability --std=c++20 --error-exitcode=1 --inline-suppr --quiet -I headers src Main.cpp
+```
+
+* The clang-tidy checks are listed in [.clang-tidy](.clang-tidy). clang-tidy needs the `compile_commands.json` that the configure step writes; nothing has to be built.
+* Fix a finding rather than suppress it. If it is a false positive, suppress that check on that line only, and say why: `// NOLINTNEXTLINE(check-name): reason` for clang-tidy, `// cppcheck-suppress checkId ; reason` for cppcheck.
+
 # Contribution
 
 Please read our [Contributing guidelines](./.github/CONTRIBUTING.md), and [Code of Conduct](CODE_OF_CONDUCT.md).

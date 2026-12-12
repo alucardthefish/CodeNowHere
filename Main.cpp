@@ -16,14 +16,14 @@ int main(int argc, char * argv[]) {
             // docopt_parse instead of docopt::docopt, which calls exit() itself
             args = docopt::docopt_parse(cnh::USAGE, { argv + 1, argv + argc }, true, true);
         } catch (const docopt::DocoptExitHelp&) {
-            std::cout << cnh::USAGE << std::endl;
+            std::cout << cnh::USAGE << '\n';
             return 0;
         } catch (const docopt::DocoptExitVersion&) {
-            std::cout << cnh::VERSION << std::endl;
+            std::cout << cnh::VERSION << '\n';
             return 0;
         } catch (const docopt::DocoptArgumentError& e) {
-            std::cerr << e.what() << std::endl;
-            std::cout << cnh::USAGE << std::endl;
+            std::cerr << e.what() << '\n';
+            std::cout << cnh::USAGE << '\n';
             return 1;
         }
 
@@ -37,10 +37,10 @@ int main(int argc, char * argv[]) {
         CodeNowHere codeNowHere(arguments);
         return codeNowHere.Execute();
     } catch (const std::exception& e) {
-        std::cerr << "cnh: " << e.what() << std::endl;
+        std::cerr << "cnh: " << e.what() << '\n';
         return 1;
     } catch (...) {
-        std::cerr << "cnh: unexpected error" << std::endl;
+        std::cerr << "cnh: unexpected error\n";
         return 1;
     }
 }

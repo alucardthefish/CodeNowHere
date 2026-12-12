@@ -3,9 +3,16 @@
 
 #include "../headers/cnhengine.h"
 #include "../headers/Helper.h"
-#include "cnhengine.h"
+#include <algorithm>
+#include <fstream>
+#include <sstream>
 
-void CnhEngine::LoadDataValue(string_view name, string value) {
+using std::string;
+using std::string_view;
+using std::tuple;
+using std::vector;
+
+void CnhEngine::LoadDataValue(string_view name, const string& value) {
     _inja.SetValue(name, value);
 }
 
@@ -95,7 +102,7 @@ vector<tuple<fs::path, string>> CnhEngine::FindTemplates(string_view fileName) {
             if (parsed.contains("suffix")) {
                 auto head_suff = parsed["suffix"];
                 if (head_suff.is_array()) {
-                    for (auto& sf : head_suff) {
+                    for (const auto& sf : head_suff) {
                         if (sf == suffix) {
                             {
                                 templates.push_back({ dir_entry.path(), "" });
@@ -151,10 +158,9 @@ bool CnhEngine::IsFileExtensionTypeSupported(string ext)
             if (parsed.contains("suffix")) {
                 auto head_suff = parsed["suffix"];
                 if (head_suff.is_array()) {
-                    for (auto& sf : head_suff) {
-                        if (sf == ext) {
-                            return true;
-                        }
+                    if (std::any_of(head_suff.begin(), head_suff.end(),
+                                    [&ext](const json& sf) { return sf == ext; })) {
+                        return true;
                     }
                 }
                 else {

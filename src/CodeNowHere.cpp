@@ -9,8 +9,7 @@
 
 #include <stdexcept>
 
-CodeNowHere::CodeNowHere(cnh::arguments argStruct) {
-    data = argStruct;
+CodeNowHere::CodeNowHere(const cnh::arguments& argStruct) : data(argStruct) {
     Controller();
 }
 
