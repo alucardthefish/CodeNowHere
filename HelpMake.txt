@@ -1,0 +1,86 @@
+# CodeNowHere (cnh) - optional HelpMake build.
+# CMake stays the supported build (install, packaging, tests); this file only
+# builds the cnh executable from source for my contribution.
+#
+#   hm -b --config cnh                    release build -> build/hm/bin/cnh
+#   hm -b --config cnh --var OPT="-g -O0" debug build
+#   hm -b --config cnh --dry-run          print the commands without running them
+#
+# The templates are copied to build/hm/share/cnh/cnh_templates, which is where
+# cnh looks for them relative to its executable (<exe dir>/../share/cnh/...),
+# so the build runs without installing it and without CNH_TEMPLATES.
+#
+# Needs a C++20 compiler and hm on PATH.
+
+Version: -std=c++20
+
+Set {
+    OPT = -O2 -DNDEBUG
+    # First-party warnings, as in the cnh_warnings target of CMakeLists.txt.
+    WARN = -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Wsign-compare
+    # Compiled-in fallback template location (CNH_INSTALL_DATADIR in CMake).
+    # Override with: hm -b --config cnh --var DATADIR=/opt/cnh/share/cnh
+    DATADIR = /usr/local/share/cnh
+    DATADIR_FROM_BINDIR = ../share/cnh
+}
+
+# Vendored docopt.cpp, built without the project's warning flags.
+Config: docopt {
+    Kind: static
+    Output: build/hm/libdocopt.a
+    InputFiles {
+        third_party/docopt/docopt.cpp
+    }
+    Includes {
+        third_party
+    }
+    Flags {
+        [[OPT]]
+    }
+}
+
+Config: cnh {
+    # This builds the config docopt first
+    Depends: docopt
+    Kind: executable
+    # HelpMake auto detects the operating system and handle the output extension based on it.
+    Output: build/hm/bin/cnh
+    InputFiles {
+        Main.cpp
+        src/BunchFileBehavior.cpp
+        src/CodeNowHere.cpp
+        src/Helper.cpp
+        src/ICommandBehavior.cpp
+        src/ManyFileBehavior.cpp
+        src/OnlyFileBehavior.cpp
+        src/cnh_cli.cpp
+        src/cnh_structs.cpp
+        src/injawrap.cpp
+        src/cnhengine.cpp
+    }
+    Includes {
+        headers
+        msvc: third_party
+    }
+    Flags {
+        [[OPT]]
+        !msvc: [[WARN]]
+        msvc: /W4
+        msvc: /permissive-
+        msvc: -D_CRT_SECURE_NO_WARNINGS
+        # Joined form (-isystem<dir>) so it stays a single flag.
+        !msvc: -isystemthird_party
+        # Same as the target_compile_definitions of src/CMakeLists.txt.
+        -DCNH_DATADIR="[[DATADIR]]"
+        -DCNH_DATADIR_FROM_BINDIR="[[DATADIR_FROM_BINDIR]]"
+        # GCC/MinGW only: no dependency on the target's libstdc++ version.
+        gcc: -static-libgcc
+        gcc: -static-libstdc++
+        -Lbuild/hm
+        -ldocopt
+    }
+    Copy {
+        templates/ -> build/hm/share/cnh/cnh_templates/
+        extdata/ -> build/hm/share/cnh/cnh/
+    }
+}
