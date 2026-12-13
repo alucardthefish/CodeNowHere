@@ -1,4 +1,3 @@
-#include <locale>
 #include <stdexcept>
 
 #include "../headers/cnhengine.h"
@@ -6,11 +5,63 @@
 #include <algorithm>
 #include <fstream>
 #include <sstream>
+#include <system_error>
 
 using std::string;
 using std::string_view;
 using std::tuple;
 using std::vector;
+
+namespace {
+
+// The suffixes declared in the header of a template, its first line: "!!cnh", one
+// separator character and a JSON object whose "suffix" is a string or an array of
+// strings. Throws runtime_error with the reason when the header is not usable.
+vector<string> readTemplateSuffixes(const fs::path& file) {
+    const string marker = "!!cnh";
+
+    std::ifstream in(file);
+    string header;
+    if (!std::getline(in, header)) {
+        throw std::runtime_error("the file is empty or cannot be read");
+    }
+    while (!header.empty() && header.back() == '\r') {    // CRLF file on Linux or macOS
+        header.pop_back();
+    }
+    if (!header.starts_with(marker)) {
+        throw std::runtime_error("the first line does not start with " + marker);
+    }
+    if (header.size() < marker.size() + 2) {
+        throw std::runtime_error("the first line has nothing after " + marker);
+    }
+
+    // Without exceptions: a syntax error gives a discarded value
+    const json parsed = json::parse(header.substr(marker.size() + 1), nullptr, false);
+    if (parsed.is_discarded()) {
+        throw std::runtime_error("the header is not valid JSON");
+    }
+
+    vector<string> suffixes;
+    if (parsed.contains("suffix")) {    // false when parsed is not an object
+        const json& suffix = parsed["suffix"];
+        if (suffix.is_string()) {
+            suffixes.push_back(suffix.get<string>());
+        }
+        else if (suffix.is_array()) {
+            for (const auto& item : suffix) {
+                if (item.is_string()) {
+                    suffixes.push_back(item.get<string>());
+                }
+            }
+        }
+    }
+    if (suffixes.empty()) {
+        throw std::runtime_error("the header declares no \"suffix\"");
+    }
+    return suffixes;
+}
+
+} // namespace
 
 void CnhEngine::LoadDataValue(string_view name, const string& value) {
     _inja.SetValue(name, value);
@@ -65,112 +116,54 @@ vector<string> CnhEngine::RenderFile(const string& name) {
     return reply;
 }
 
-vector<tuple<fs::path, string>> CnhEngine::FindTemplates(string_view fileName) {
-    auto templateDir = fs::path(Helper::getTemplatePath());
-    auto templates = vector<tuple<fs::path, string>>{};
-
-    // extract file type suffix
-
-    auto off = fileName.rfind('.');
-    string suffix;
-    if (off != string::npos) {
-        suffix = fileName.substr(off + 1);
-        // Fixed: Use size_t for loop counter to match string::length() return type
-        for (size_t i = 0; i < suffix.length(); ++i) {
-            suffix[i] = static_cast<char>(std::tolower(static_cast<unsigned char>(suffix[i])));
-        }
-    }
-    if (suffix.empty()) {
-        return templates;
+vector<CnhEngine::TemplateInfo> CnhEngine::ScanTemplates(const fs::path& templateDir, std::ostream& warnings) {
+    std::error_code ec;
+    if (!fs::is_directory(templateDir, ec)) {
+        throw std::runtime_error("template directory not found: " + Helper::displayPath(templateDir));
     }
 
-    for (auto const& dir_entry : fs::directory_iterator{ templateDir })
-    {
-        if (!dir_entry.path().string().ends_with(".tpl"))
+    vector<TemplateInfo> templates;
+    auto entry = fs::directory_iterator(templateDir, ec);
+    // increment(ec) instead of ++, which throws. On an error it moves to the end.
+    for (; !ec && entry != fs::directory_iterator(); entry.increment(ec)) {
+        const fs::path& file = entry->path();
+        if (file.extension() != ".tpl") {
             continue;
-
-        auto tf = std::ifstream(dir_entry.path());
-
-        if (tf) {
-            string header;
-            std::getline(tf, header);
-            // quick check
-            if (header.find(suffix) == string::npos || !header.starts_with("!!cnh"))
-                continue;
-
-            auto parsed = json::parse(header.substr(6));
-            if (parsed.contains("suffix")) {
-                auto head_suff = parsed["suffix"];
-                if (head_suff.is_array()) {
-                    for (const auto& sf : head_suff) {
-                        if (sf == suffix) {
-                            {
-                                templates.push_back({ dir_entry.path(), "" });
-                            }
-                        }
-                    }
-                }
-                else {
-                    if (head_suff == suffix) {
-                        templates.push_back({ dir_entry.path(), "" });
-                    }
-                }
-            }
+        }
+        try {
+            templates.push_back({ file, readTemplateSuffixes(file) });
+        }
+        catch (const std::exception& e) {
+            // One bad template must not stop the others from being used
+            warnings << "cnh: warning: ignoring template '" << Helper::displayPath(file) << "': " << e.what() << '\n';
         }
     }
-
+    if (ec) {
+        throw std::runtime_error("cannot read the template directory " + Helper::displayPath(templateDir) +
+                                 ": " + ec.message());
+    }
     return templates;
 }
 
-bool CnhEngine::IsFileExtensionTypeSupported(string ext)
-{
-    auto templateDir = fs::path(Helper::getTemplatePath());
+vector<tuple<fs::path, string>> CnhEngine::FindTemplates(string_view fileName) {
+    vector<tuple<fs::path, string>> found;
 
-    auto off = ext.rfind('.');
+    const string suffix = Helper::getExtension(string(fileName));
+    if (suffix.empty()) {
+        return found;
+    }
 
-    if (off != string::npos) {
-        ext = ext.substr(off + 1);
-        // Fixed: Use size_t for loop counter to match string::length() return type
-        for (size_t i = 0; i < ext.length(); ++i) {
-            ext[i] = static_cast<char>(std::tolower(static_cast<unsigned char>(ext[i])));
+    if (!_templates) {
+        _templates = ScanTemplates(Helper::getTemplatePath());
+    }
+    for (const auto& [file, suffixes] : *_templates) {
+        if (std::find(suffixes.begin(), suffixes.end(), suffix) != suffixes.end()) {
+            found.emplace_back(file, "");
         }
     }
+    return found;
+}
 
-    if (ext.empty()) {
-        return false;
-    }
-
-    for (auto const& dir_entry : fs::directory_iterator{ templateDir })
-    {
-        if (!dir_entry.path().string().ends_with(".tpl"))
-            continue;
-
-        auto tf = std::ifstream(dir_entry.path());
-
-        if (tf) {
-            string header;
-            std::getline(tf, header);
-            // quick check
-            if (header.find(ext) == string::npos || !header.starts_with("!!cnh"))
-                continue;
-
-            auto parsed = json::parse(header.substr(6));
-            if (parsed.contains("suffix")) {
-                auto head_suff = parsed["suffix"];
-                if (head_suff.is_array()) {
-                    if (std::any_of(head_suff.begin(), head_suff.end(),
-                                    [&ext](const json& sf) { return sf == ext; })) {
-                        return true;
-                    }
-                }
-                else {
-                    if (head_suff == ext) {
-                        return true;
-                    }
-                }
-            }
-        }
-    }
-
-    return false;
+bool CnhEngine::IsFileExtensionTypeSupported(string_view fileName) {
+    return !FindTemplates(fileName).empty();
 }

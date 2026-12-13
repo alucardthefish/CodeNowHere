@@ -24,6 +24,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
+#include <set>
 #include <stdexcept>
 #include <system_error>
 
@@ -52,23 +53,30 @@ bool isDirectory(const fs::path& path) {
     return !path.empty() && fs::is_directory(path, ec);
 }
 
-// UTF-8 text of a path, for messages. Never throws, unlike path::string() on
-// Windows for characters outside the active code page.
-string displayPath(const fs::path& path) {
-    const auto utf8 = path.u8string();
-    return string(utf8.begin(), utf8.end());
-}
-
 fs::path resolveResourceDir(const string& what, const char* envName, const string& subdir) {
+    const char* envValue = std::getenv(envName);
     const Helper::ResourceDirLookup lookup =
-        Helper::lookupResourceDir(envName, std::getenv(envName), Helper::installedDataDirs(subdir));
+        Helper::lookupResourceDir(envName, envValue, Helper::installedDataDirs(subdir));
     if (lookup.found.empty()) {
         throw std::runtime_error(Helper::describeLookupFailure(what, envName, lookup));
+    }
+    // The variable is looked at first, so if it is set and anything was rejected, it was.
+    const bool envRejected = envValue != nullptr && envValue[0] != '\0' && !lookup.tried.empty();
+    // Looked up more than once per run: warn only the first time.
+    static std::set<string> warned;
+    if (envRejected && warned.insert(envName).second) {
+        std::cerr << "cnh: warning: ignoring " << lookup.tried.front() << "; using "
+                  << Helper::displayPath(lookup.found) << '\n';
     }
     return lookup.found;
 }
 
 } // namespace
+
+string Helper::displayPath(const fs::path& path) {
+    const auto utf8 = path.u8string();
+    return string(utf8.begin(), utf8.end());
+}
 
 fs::path Helper::getExecutableDir() {
     fs::path exe;
