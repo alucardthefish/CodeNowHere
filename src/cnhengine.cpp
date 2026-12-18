@@ -63,6 +63,10 @@ vector<string> readTemplateSuffixes(const fs::path& file) {
 
 } // namespace
 
+void CnhEngine::ClearData() {
+    _inja.ClearData();
+}
+
 void CnhEngine::LoadDataValue(string_view name, const string& value) {
     _inja.SetValue(name, value);
 }

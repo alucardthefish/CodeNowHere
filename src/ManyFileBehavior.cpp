@@ -21,6 +21,9 @@ int ManyFileBehavior::CreateCode() {
     for(auto const& mFileName : fileNames) {
 
         fileName = mFileName;
+        // The comment markers are asked for per file: forget those of the previous one
+        comment.clear();
+        commentClosureOpt.clear();
 
         if (!Helper::validateFileName(fileName)) {
             cerr << "cnh: " << fileName << ": not a valid file name. File name must be in this form 'filename.ext'\n";
