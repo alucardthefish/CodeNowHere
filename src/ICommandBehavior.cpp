@@ -190,6 +190,7 @@ bool ICommandBehavior::CreateOneFile(bool askHeader)
 void ICommandBehavior::loadArgsToCNHEngine()
 {
     RegisterDateOfCreation();
+    engine.ClearData();
     //engine.LoadDataFile("data.json");  // TODO check if we can add config in json to play with the engine
     engine.LoadDataValue("cnh_date", dateOfCreation);
     engine.LoadDataValue("cnh_file", fileName);
