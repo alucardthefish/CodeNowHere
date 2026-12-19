@@ -1,6 +1,6 @@
 # CodeNowHere (cnh) - optional HelpMake build.
 # CMake stays the supported build (install, packaging, tests); this file only
-# builds the cnh executable from source for my contribution.
+# builds the cnh executable from source.
 #
 #   hm -b --config cnh                    release build -> build/hm/bin/cnh
 #   hm -b --config cnh --var OPT="-g -O0" debug build
@@ -12,8 +12,8 @@
 #
 # Needs a C++20 compiler and hm on PATH.
 
-Version: -std=c++20
-
+?cl: Version: /std:c++20
+!?cl: Version: -std=c++20
 Set {
     OPT = -O2 -DNDEBUG
     # First-party warnings, as in the cnh_warnings target of CMakeLists.txt.
@@ -24,24 +24,7 @@ Set {
     DATADIR_FROM_BINDIR = ../share/cnh
 }
 
-# Vendored docopt.cpp, built without the project's warning flags.
-Config: docopt {
-    Kind: static
-    Output: build/hm/libdocopt.a
-    InputFiles {
-        third_party/docopt/docopt.cpp
-    }
-    Includes {
-        third_party
-    }
-    Flags {
-        [[OPT]]
-    }
-}
-
 Config: cnh {
-    # This builds the config docopt first
-    Depends: docopt
     Kind: executable
     # HelpMake auto detects the operating system and handle the output extension based on it.
     Output: build/hm/bin/cnh
@@ -57,27 +40,27 @@ Config: cnh {
         src/cnh_structs.cpp
         src/injawrap.cpp
         src/cnhengine.cpp
+        third_party/docopt/docopt.cpp
     }
     Includes {
         headers
-        msvc: third_party
+        ?cl: third_party
     }
     Flags {
         [[OPT]]
-        !msvc: [[WARN]]
-        msvc: /W4
-        msvc: /permissive-
-        msvc: -D_CRT_SECURE_NO_WARNINGS
+        !?cl: [[WARN]]
+        ?cl: /W4
+        ?cl: /EHsc
+        ?cl: /permissive-
+        ?cl: -D_CRT_SECURE_NO_WARNINGS
         # Joined form (-isystem<dir>) so it stays a single flag.
-        !msvc: -isystemthird_party
+        !?cl: -isystemthird_party
         # Same as the target_compile_definitions of src/CMakeLists.txt.
         -DCNH_DATADIR="[[DATADIR]]"
         -DCNH_DATADIR_FROM_BINDIR="[[DATADIR_FROM_BINDIR]]"
         # GCC/MinGW only: no dependency on the target's libstdc++ version.
         gcc: -static-libgcc
         gcc: -static-libstdc++
-        -Lbuild/hm
-        -ldocopt
     }
     Copy {
         templates/ -> build/hm/share/cnh/cnh_templates/
