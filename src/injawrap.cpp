@@ -35,6 +35,10 @@ InjaWrap::InjaWrap() {
 	});
 }
 
+void InjaWrap::ClearData() {
+    _data = json();
+}
+
 void InjaWrap::LoadJson(string_view fileName) {
     std::ifstream jf(fileName.data());
     _data = json::parse(jf);

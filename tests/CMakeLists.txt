@@ -40,6 +40,7 @@ add_executable(
     CliTest.cpp
     PromptTest.cpp
     WriteFailureTest.cpp
+    StaleDataTest.cpp
     ../src/ICommandBehavior.cpp ../src/OnlyFileBehavior.cpp ../src/Helper.cpp ../src/cnh_structs.cpp ../src/injawrap.cpp ../src/cnhengine.cpp
     ../src/ManyFileBehavior.cpp ../src/BunchFileBehavior.cpp ../src/CodeNowHere.cpp ../src/cnh_cli.cpp
 )

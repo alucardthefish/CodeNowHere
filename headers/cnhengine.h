@@ -27,6 +27,8 @@ private:
     std::optional<std::vector<TemplateInfo>> _templates;
 
 public:
+    // Removes every data value loaded so far. The result of the template scan is kept.
+    void ClearData();
     void LoadDataValue(std::string_view name, const std::string& value);
     void LoadDataFile(std::string_view file);
     std::string GetValue(std::string_view name);
