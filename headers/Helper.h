@@ -46,6 +46,10 @@ class Helper {
     // Windows for characters outside the active code page.
     static std::string displayPath(const std::filesystem::path& path);
 
+    // `text` with the ASCII letters A-Z in lower case. Every other byte, such as those of
+    // a UTF-8 character, is unchanged. Use this rather than std::tolower, whose behaviour
+    // is undefined for a negative char and depends on the locale.
+    static std::string toLowerAscii(std::string text);
     static bool validateFileName(const std::string& fileName);
     static bool fileExist(const std::string& fileName);
     // True when `answer` is y/yes (any case); an empty answer takes `dflt` instead.

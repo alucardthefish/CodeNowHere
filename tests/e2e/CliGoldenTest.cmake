@@ -96,6 +96,10 @@ elseif(CASE STREQUAL "these_three")
 elseif(CASE STREQUAL "bunchof_go")
   set(cnh_args bunchof 3 --ext=.go -a "${author}")
 
+elseif(CASE STREQUAL "bunchof_upper_ext")
+  # --ext is lower-cased (CNH-19): File1.py, from the Python template.
+  set(cnh_args bunchof 1 --ext=.PY -a "${author}")
+
 elseif(CASE STREQUAL "unknown_ext_closed_stdin")
   # The header prompt ends at end of input (CNH-13): the file has no header.
   set(cnh_args this notes.xyz -a "${author}")

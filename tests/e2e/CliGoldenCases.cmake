@@ -15,6 +15,7 @@ set(CNH_GOLDEN_CASES
   this_crs
   these_three
   bunchof_go
+  bunchof_upper_ext
   unknown_ext_closed_stdin
   existing_file_closed_stdin
   parent_templates_ignored
