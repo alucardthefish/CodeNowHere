@@ -6,8 +6,6 @@
 // ****************************************************************************
 
 #include "../headers/BunchFileBehavior.h"
-#include <algorithm>
-#include <cctype>
 #include <iostream>
 #include <regex>
 #include <string>
@@ -18,9 +16,7 @@ using std::string;
 
 int  BunchFileBehavior::CreateCode() {
 
-    string ext = bunchExt;
-    std::transform(ext.begin(), ext.end(), ext.begin(),
-                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    const string ext = Helper::toLowerAscii(bunchExt);
 
     if (!ValidateExt(ext))
     {

@@ -19,7 +19,6 @@
 
 #include "../headers/Helper.h"
 #include <algorithm>
-#include <cctype>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
@@ -27,6 +26,7 @@
 #include <set>
 #include <stdexcept>
 #include <system_error>
+#include <utility>
 
 using std::cout;
 using std::istream;
@@ -176,6 +176,12 @@ string Helper::describeLookupFailure(const string& what, const string& envName,
     return message;
 }
 
+string Helper::toLowerAscii(string text) {
+    std::transform(text.begin(), text.end(), text.begin(),
+                   [](char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c; });
+    return text;
+}
+
 bool Helper::validateFileName(const string& fileName)
 // validateFileName: receives the file name string and evaluates if its a correct format
 // returns: true if is correct false otherwise.
@@ -209,8 +215,7 @@ bool Helper::fileExist(const string& fileName) {
 bool Helper::isYes(string answer, const string& dflt) {
     if (answer.empty())
         answer = dflt;
-    std::transform(answer.begin(), answer.end(), answer.begin(),
-                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    answer = toLowerAscii(std::move(answer));
     return answer == "y" || answer == "yes";
 }
 
@@ -238,10 +243,7 @@ string Helper::getExtension(const string& fileName) {
     if (dotPosition == string::npos) {
         return "";
     }
-    string ext = fileName.substr(dotPosition + 1);
-    std::transform(ext.begin(), ext.end(), ext.begin(),
-                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    return ext;
+    return toLowerAscii(fileName.substr(dotPosition + 1));
 }
 
 string Helper::getNameOfFile(const string& fileName) {
