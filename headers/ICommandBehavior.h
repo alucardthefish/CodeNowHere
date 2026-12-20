@@ -50,7 +50,9 @@ class ICommandBehavior
     // true on success; prints "cnh: <file>: <reason>" on stderr and returns false
     // on failure. Never throws for a per-file error.
     bool CreateOneFile(bool askHeader = true);
-    void loadArgsToCNHEngine(); // new method for new approach
+    // Replaces all the engine data with the values for fileName, so that nothing set for
+    // a previous file is left: templates test optional values with exists().
+    void loadArgsToCNHEngine();
     void RegisterDateOfCreation();
 
     std::string getLang(const std::string& filePath);
