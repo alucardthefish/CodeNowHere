@@ -306,6 +306,8 @@ cnh looks for the template directory in this order and uses the first one that e
 2. `share/cnh/cnh_templates` next to the executable's `bin` folder, that is `<dir of cnh>/../share/cnh/cnh_templates`. This finds the templates of any install, whatever its prefix. Symlinks to the executable are followed.
 3. The data directory compiled in at configure time: `<CMAKE_INSTALL_PREFIX>/share/cnh/cnh_templates`, for example `/usr/local/share/cnh/cnh_templates`.
 
+If `CNH_TEMPLATES` is set but is not an existing directory, cnh prints a warning and goes on to the install locations.
+
 cnh never looks in the current directory or its parent, so a `templates/` folder in your project is never mistaken for cnh's templates.
 
 If none of these exists, cnh exits with status 1 and lists every location it tried:
@@ -369,6 +371,8 @@ The text must not be longer than the width: if it is, the file is not created an
 
 To add or change templates, copy the whole `templates/` folder, edit the copy and set `CNH_TEMPLATES` to it. That directory replaces the installed one, so keep `aaa_unknow.tpl`, which is used for unknown extensions. Give each extension to one template only: if two have the same one, which of them is used is not defined.
 
+If the header of a template cannot be used, because it is missing, is not valid JSON or has no `suffix`, cnh prints a warning that names the file, ignores that template and uses the others.
+
 ### End of a generated file
 
 Every generated file ends with exactly one newline and no blank last line, as POSIX text files do. Blank lines at the end of a template's output are dropped, so a template may end with or without a newline, or with blank lines, and the result is the same. If a template's output is blank throughout, the file is created empty.
@@ -389,6 +393,7 @@ Lines end with `\n` on Linux and macOS and with `\r\n` on Windows, whatever line
 * C-INTERCAL
 * C#
 * C++
+* Carbon
 * Ceylon
 * Clojure
 * Cobol
@@ -451,6 +456,7 @@ Lines end with `\n` on Linux and macOS and with `\r\n` on Windows, whatever line
 * Rust
 * Scala
 * Scheme
+* Sere
 * Solidity
 * Sql
 * Svelte

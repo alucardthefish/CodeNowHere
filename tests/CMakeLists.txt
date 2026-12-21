@@ -35,10 +35,13 @@ add_executable(
     AllTests
     AllTests.cpp
     TemplatePipelineTest.cpp
+    TemplateDiscoveryTest.cpp
     ResourceLookupTest.cpp
     CliTest.cpp
     PromptTest.cpp
     WriteFailureTest.cpp
+    StaleDataTest.cpp
+    LowerCaseTest.cpp
     ../src/ICommandBehavior.cpp ../src/OnlyFileBehavior.cpp ../src/Helper.cpp ../src/cnh_structs.cpp ../src/injawrap.cpp ../src/cnhengine.cpp
     ../src/ManyFileBehavior.cpp ../src/BunchFileBehavior.cpp ../src/CodeNowHere.cpp ../src/cnh_cli.cpp
 )
@@ -69,6 +72,16 @@ gtest_discover_tests(
     WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
     DISCOVERY_TIMEOUT 60
 )
+
+# End-to-end test of templates with an unusable header (CNH-17).
+add_test(
+    NAME TemplateDiscovery.BadTemplatesAreSkippedWithOneWarning
+    COMMAND ${CMAKE_COMMAND}
+            -DCNH_EXE=$<TARGET_FILE:cnh>
+            -DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/e2e_template_discovery
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/e2e/TemplateDiscoveryTest.cmake
+)
+set_tests_properties(TemplateDiscovery.BadTemplatesAreSkippedWithOneWarning PROPERTIES TIMEOUT 180)
 
 # End-to-end tests of the template lookup against an installed cnh (CNH-24).
 # They run outside the CTest environment above: CNH_TEMPLATES is removed.

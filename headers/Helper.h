@@ -42,6 +42,14 @@ class Helper {
     static std::string describeLookupFailure(const std::string& what, const std::string& envName,
                                         const ResourceDirLookup& lookup);
 
+    // UTF-8 text of a path, for messages. Never throws, unlike path::string() on
+    // Windows for characters outside the active code page.
+    static std::string displayPath(const std::filesystem::path& path);
+
+    // `text` with the ASCII letters A-Z in lower case. Every other byte, such as those of
+    // a UTF-8 character, is unchanged. Use this rather than std::tolower, whose behaviour
+    // is undefined for a negative char and depends on the locale.
+    static std::string toLowerAscii(std::string text);
     static bool validateFileName(const std::string& fileName);
     static bool fileExist(const std::string& fileName);
     // True when `answer` is y/yes (any case); an empty answer takes `dflt` instead.
@@ -57,6 +65,8 @@ class Helper {
     static std::string getDataPath();
     // Directory of the .tpl templates ($CNH_TEMPLATES, then the install
     // locations). Throws runtime_error listing every location tried if none exists.
+    // If CNH_TEMPLATES is set but is not a directory and an install location is used
+    // instead, says so on stderr, once per run.
     static std::filesystem::path getTemplatePath();
 
     static std::string getExtension(const std::string& fileName);

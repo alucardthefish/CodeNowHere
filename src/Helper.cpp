@@ -19,13 +19,14 @@
 
 #include "../headers/Helper.h"
 #include <algorithm>
-#include <cctype>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
+#include <set>
 #include <stdexcept>
 #include <system_error>
+#include <utility>
 
 using std::cout;
 using std::istream;
@@ -52,23 +53,30 @@ bool isDirectory(const fs::path& path) {
     return !path.empty() && fs::is_directory(path, ec);
 }
 
-// UTF-8 text of a path, for messages. Never throws, unlike path::string() on
-// Windows for characters outside the active code page.
-string displayPath(const fs::path& path) {
-    const auto utf8 = path.u8string();
-    return string(utf8.begin(), utf8.end());
-}
-
 fs::path resolveResourceDir(const string& what, const char* envName, const string& subdir) {
+    const char* envValue = std::getenv(envName);
     const Helper::ResourceDirLookup lookup =
-        Helper::lookupResourceDir(envName, std::getenv(envName), Helper::installedDataDirs(subdir));
+        Helper::lookupResourceDir(envName, envValue, Helper::installedDataDirs(subdir));
     if (lookup.found.empty()) {
         throw std::runtime_error(Helper::describeLookupFailure(what, envName, lookup));
+    }
+    // The variable is looked at first, so if it is set and anything was rejected, it was.
+    const bool envRejected = envValue != nullptr && envValue[0] != '\0' && !lookup.tried.empty();
+    // Looked up more than once per run: warn only the first time.
+    static std::set<string> warned;
+    if (envRejected && warned.insert(envName).second) {
+        std::cerr << "cnh: warning: ignoring " << lookup.tried.front() << "; using "
+                  << Helper::displayPath(lookup.found) << '\n';
     }
     return lookup.found;
 }
 
 } // namespace
+
+string Helper::displayPath(const fs::path& path) {
+    const auto utf8 = path.u8string();
+    return string(utf8.begin(), utf8.end());
+}
 
 fs::path Helper::getExecutableDir() {
     fs::path exe;
@@ -168,6 +176,12 @@ string Helper::describeLookupFailure(const string& what, const string& envName,
     return message;
 }
 
+string Helper::toLowerAscii(string text) {
+    std::transform(text.begin(), text.end(), text.begin(),
+                   [](char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c; });
+    return text;
+}
+
 bool Helper::validateFileName(const string& fileName)
 // validateFileName: receives the file name string and evaluates if its a correct format
 // returns: true if is correct false otherwise.
@@ -201,8 +215,7 @@ bool Helper::fileExist(const string& fileName) {
 bool Helper::isYes(string answer, const string& dflt) {
     if (answer.empty())
         answer = dflt;
-    std::transform(answer.begin(), answer.end(), answer.begin(),
-                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    answer = toLowerAscii(std::move(answer));
     return answer == "y" || answer == "yes";
 }
 
@@ -230,10 +243,7 @@ string Helper::getExtension(const string& fileName) {
     if (dotPosition == string::npos) {
         return "";
     }
-    string ext = fileName.substr(dotPosition + 1);
-    std::transform(ext.begin(), ext.end(), ext.begin(),
-                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    return ext;
+    return toLowerAscii(fileName.substr(dotPosition + 1));
 }
 
 string Helper::getNameOfFile(const string& fileName) {
