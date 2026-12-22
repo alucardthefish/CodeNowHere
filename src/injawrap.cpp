@@ -6,33 +6,37 @@
 using std::string;
 using std::string_view;
 
+namespace {
+// Number of spaces that widen `str` to `width` bytes. A text that is already that
+// wide needs none, so the helpers below return it unchanged, never truncated. A
+// negative width counts as 0.
+size_t paddingFor(const string& str, int width) {
+    const size_t target = width > 0 ? static_cast<size_t>(width) : 0;
+    return str.length() >= target ? 0 : target - str.length();
+}
+} // namespace
+
 InjaWrap::InjaWrap() {
     _env.set_trim_blocks(true);
     _env.set_lstrip_blocks(true);
 
     _env.add_callback("rpad", 2, [](inja::Arguments& args) {
-        string str = args.at(0)->get<string>();
-        int width = args.at(1)->get<int>();
-        size_t len = str.length();
-        size_t pad = static_cast<size_t>(width) - len; // wraps when width < len (CNH-20)
-        return str + string(pad, ' ');
+        const string str = args.at(0)->get<string>();
+        return str + string(paddingFor(str, args.at(1)->get<int>()), ' ');
     });
 
     _env.add_callback("lpad", 2, [](inja::Arguments& args) {
-		string str = args.at(0)->get<string>();
-		int width = args.at(1)->get<int>();
-		size_t len = str.length();
-		size_t pad = static_cast<size_t>(width) - len; // wraps when width < len (CNH-20)
-		return string(pad, ' ') +str;
-	});
+        const string str = args.at(0)->get<string>();
+        return string(paddingFor(str, args.at(1)->get<int>()), ' ') + str;
+    });
 
+    // When the padding is odd, the extra space goes on the right.
     _env.add_callback("center", 2, [](inja::Arguments& args) {
-		string str = args.at(0)->get<string>();
-		int width = args.at(1)->get<int>();
-		size_t len = str.length();
-		size_t pad = static_cast<size_t>(width) - len; // wraps when width < len (CNH-20)
-		return string(pad / 2, ' ') + str + string(pad / 2, ' ');
-	});
+        const string str = args.at(0)->get<string>();
+        const size_t pad = paddingFor(str, args.at(1)->get<int>());
+        const size_t left = pad / 2;
+        return string(left, ' ') + str + string(pad - left, ' ');
+    });
 }
 
 void InjaWrap::ClearData() {

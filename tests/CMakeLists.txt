@@ -42,6 +42,7 @@ add_executable(
     WriteFailureTest.cpp
     StaleDataTest.cpp
     LowerCaseTest.cpp
+    PaddingHelpersTest.cpp
     ../src/ICommandBehavior.cpp ../src/OnlyFileBehavior.cpp ../src/Helper.cpp ../src/cnh_structs.cpp ../src/injawrap.cpp ../src/cnhengine.cpp
     ../src/ManyFileBehavior.cpp ../src/BunchFileBehavior.cpp ../src/CodeNowHere.cpp ../src/cnh_cli.cpp
 )
