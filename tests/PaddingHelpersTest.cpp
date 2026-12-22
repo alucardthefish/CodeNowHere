@@ -86,7 +86,12 @@ TEST_P(PaddingHelpers, PadToTheWidthAndNeverTruncate) {
     check("center", GetParam().center);
 }
 
-INSTANTIATE_TEST_SUITE_P(Table, PaddingHelpers, ::testing::ValuesIn(kCases),
-                         [](const auto& info) { return std::string(info.param.name); });
+// A named function, not a lambda: the macro wraps it in a lambda whose parameter is
+// also called info, which GCC reports with -Wshadow.
+std::string caseName(const ::testing::TestParamInfo<PaddingCase>& paramInfo) {
+    return paramInfo.param.name;
+}
+
+INSTANTIATE_TEST_SUITE_P(Table, PaddingHelpers, ::testing::ValuesIn(kCases), caseName);
 
 } // namespace
