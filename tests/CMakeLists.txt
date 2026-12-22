@@ -40,6 +40,7 @@ add_executable(
     CliTest.cpp
     PromptTest.cpp
     WriteFailureTest.cpp
+    OverwriteTest.cpp
     StaleDataTest.cpp
     LowerCaseTest.cpp
     PaddingHelpersTest.cpp

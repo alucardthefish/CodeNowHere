@@ -51,7 +51,6 @@ class Helper {
     // is undefined for a negative char and depends on the locale.
     static std::string toLowerAscii(std::string text);
     static bool validateFileName(const std::string& fileName);
-    static bool fileExist(const std::string& fileName);
     // True when `answer` is y/yes (any case); an empty answer takes `dflt` instead.
     static bool isYes(std::string answer, const std::string& dflt = "");
     // Reads one yes/no answer from `in` (see isYes). Returns nullopt when the

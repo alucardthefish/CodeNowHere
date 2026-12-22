@@ -6,9 +6,11 @@
 // ****************************************************************************
 
 #include "../headers/BunchFileBehavior.h"
+#include <filesystem>
 #include <iostream>
 #include <regex>
 #include <string>
+#include <system_error>
 
 using std::cerr;
 using std::cout;
@@ -40,12 +42,13 @@ int  BunchFileBehavior::CreateCode() {
 
         fileName = mFileName;
 
-        if (!Helper::fileExist(fileName)) { // File is created only if it doesn't already exist
+        std::error_code ec;
+        if (!std::filesystem::exists(fileName, ec)) { // File is created only if it doesn't already exist
             // The header question was asked once above, for the whole bunch
             if (!CreateOneFile(false)) {
                 anyFailed = true;
             }
-        } // ends fileExists
+        } // ends if exists
     } // ends for
 
     return anyFailed ? 1 : 0;

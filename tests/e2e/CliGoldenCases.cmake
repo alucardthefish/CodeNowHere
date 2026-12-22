@@ -28,7 +28,4 @@ set(CNH_GOLDEN_CASES
 # so CTest reports an error as soon as one starts passing: then remove it from
 # this list and record its golden files with the update-golden target.
 set(CNH_GOLDEN_EXPECTED_FAILURES
-  # CNH-21 (H5): at end of input the overwrite prompt still means "yes", so
-  # an existing file is replaced instead of being skipped.
-  existing_file_closed_stdin
 )
