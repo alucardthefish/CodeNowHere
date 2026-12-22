@@ -197,21 +197,6 @@ bool Helper::validateFileName(const string& fileName)
     return result;
 }
 
-bool Helper::fileExist(const string& fileName) {
-    std::ifstream file;
-    bool state = false;
-    try {
-        file.open(fileName);
-        if (file.is_open()) {
-            state = true;
-            file.close();
-        }
-    } catch(const std::ifstream::failure& e) {
-        cout << "PROBLEM" << e.what() << '\n';
-    }
-    return state;
-}
-
 bool Helper::isYes(string answer, const string& dflt) {
     if (answer.empty())
         answer = dflt;
