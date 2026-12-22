@@ -15,6 +15,7 @@
 #include <limits>
 #include <cerrno>
 #include <filesystem>
+#include <optional>
 #include <system_error>
 
 using std::cerr;
@@ -167,6 +168,25 @@ void ICommandBehavior::WriteFile(bool unknownFile)
         std::filesystem::remove(fileName, ignored);  // do not leave a partial file behind
         throw std::runtime_error("write failed" + reason);
     }
+}
+
+bool ICommandBehavior::ConfirmOverwrite()
+{
+    std::error_code ec;
+    if (!std::filesystem::exists(fileName, ec)) {
+        return true;
+    }
+    cout << "File " << fileName << " already exists in this directory. If you continue its content will be replaced\n";
+    cout << "Do you want to continue [y/N]: ";
+    const std::optional<bool> answer = Helper::questionReceptor("n");
+    if (!answer) {
+        cout << '\n';    // input ended: no
+    }
+    if (answer.value_or(false)) {
+        return true;
+    }
+    cout << "skipped " << fileName << " (exists)\n";
+    return false;
 }
 
 bool ICommandBehavior::CreateOneFile(bool askHeader)

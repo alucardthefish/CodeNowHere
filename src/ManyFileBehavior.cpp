@@ -5,7 +5,6 @@
 // Description: Implement the abstract class for second command option
 // ****************************************************************************
 
-#include <cstdio>
 #include "../headers/ManyFileBehavior.h"
 #include <iostream>
 
@@ -31,17 +30,8 @@ int ManyFileBehavior::CreateCode() {
             continue;
         }
 
-        // Decision in case file already exist
-        if (Helper::fileExist(fileName)){
-            cout << "File " << fileName << " already exists in this directory. If you continue its content will be replaced\n";
-            cout << "Do you want to continue (Y/n): ";
-            // At EOF the default (yes) still applies here; CNH-21 makes EOF mean no.
-            if (!Helper::questionReceptor("y").value_or(true)) {
-                continue;   // declined: not created, but nothing failed
-            }
-            // Best effort: the new file replaces the content anyway, and
-            // CreateOneFile reports the error if it cannot be written.
-            static_cast<void>(std::remove(fileName.c_str()));
+        if (!ConfirmOverwrite()) {
+            continue;   // declined: not created, but nothing failed
         }
 
         // Only a file that was really written is counted

@@ -183,7 +183,7 @@ Code Now Here (CNH).
 
 A file name has the form `name.ext`, and the file is created in the current directory: paths (`src/foo.cpp`) and names without an extension (`Makefile`) are rejected. The extension decides which [template](#templates) is used.
 
-If the file already exists, `this` and `these` ask before replacing it. The default answer is yes, also when there is no input to read (a script, a closed stdin), so the file is then replaced. `bunchof` skips files that already exist.
+If the file already exists, `this` and `these` ask before replacing it. The default answer is no, also when there is no input to read (a script, a closed stdin): the file is then left as it is and reported as `skipped <file> (exists)`, which is not an error. `bunchof` skips files that already exist.
 
 ### Examples
 

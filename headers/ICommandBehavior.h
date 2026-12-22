@@ -45,6 +45,10 @@ class ICommandBehavior
     // Throws runtime_error if no template matches, rendering fails (no file is
     // created) or the file cannot be written (a partial file is removed).
     void WriteFile(bool unknownFile = false);
+    // Returns true when fileName may be written: it does not exist, or the user agreed
+    // to replace it. An empty answer and the end of the input both mean no. When the
+    // answer is no, prints "skipped <file> (exists)" and returns false.
+    bool ConfirmOverwrite();
     // Creates fileName with WriteFile, first asking about a comment header when its
     // type is unknown and askHeader is set. Prints "<file> created!" and returns
     // true on success; prints "cnh: <file>: <reason>" on stderr and returns false
