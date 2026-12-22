@@ -361,13 +361,13 @@ A template can use these variables:
 
 Besides [inja's own functions](https://pantor.github.io/inja/), cnh adds these helpers, which pad a text with spaces to a given width:
 
-| Helper | Result |
-|---|---|
-| `rpad("ab", 6)` | `"ab    "` |
-| `lpad("ab", 6)` | `"    ab"` |
-| `center("ab", 6)` | `"  ab  "` |
+| Helper | Spaces are added | Example | Result |
+|---|---|---|---|
+| `rpad(text, width)` | On the right | `rpad("ab", 6)` | `"ab    "` |
+| `lpad(text, width)` | On the left | `lpad("ab", 6)` | `"    ab"` |
+| `center(text, width)` | On both sides; if their number is odd, the extra one goes on the right | `center("ab", 5)` | `" ab  "` |
 
-The text must not be longer than the width: if it is, the file is not created and cnh reports an error. `center` gives one space less than the width when the padding is an odd number.
+`text` is a string and `width` an integer. A text that is as long as the width or longer is returned unchanged: it is never truncated. A negative width counts as 0. The width is counted in bytes, so a non-ASCII character, such as an accented letter, counts as more than one.
 
 To add or change templates, copy the whole `templates/` folder, edit the copy and set `CNH_TEMPLATES` to it. That directory replaces the installed one, so keep `aaa_unknow.tpl`, which is used for unknown extensions. Give each extension to one template only: if two have the same one, which of them is used is not defined.
 
