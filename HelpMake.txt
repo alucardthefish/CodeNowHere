@@ -1,10 +1,11 @@
 # CodeNowHere (cnh) - optional HelpMake build.
 # CMake stays the supported build (install, packaging, tests); this file only
-# builds the cnh executable from source.
+# builds the cnh executable from source and propose a test suite.
 #
 #   hm -b --config cnh                    release build -> build/hm/bin/cnh
 #   hm -b --config cnh --var OPT="-g -O0" debug build
 #   hm -b --config cnh --dry-run          print the commands without running them
+#   hm --test                             Build all tests
 #
 # The templates are copied to build/hm/share/cnh/cnh_templates, which is where
 # cnh looks for them relative to its executable (<exe dir>/../share/cnh/...),
@@ -22,6 +23,18 @@ Set {
     # Override with: hm -b --config cnh --var DATADIR=/opt/cnh/share/cnh
     DATADIR = /usr/local/share/cnh
     DATADIR_FROM_BINDIR = ../share/cnh
+}
+
+Dependency: googletest {
+    Git: https://github.com/google/googletest.git
+    Tag: v1.18.0
+    Include: googletest/include
+    Build: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_GMOCK=OFF
+    Build: cmake --build build
+    unix: Link: build/lib/libgtest_main.a
+    unix: Link: build/lib/libgtest.a
+    win: Link: build/lib/libgtest_main.a
+    win: Link: build/lib/libgtest.a
 }
 
 Config: cnh {
@@ -56,5 +69,23 @@ Config: cnh {
     Copy {
         templates/ -> build/hm/share/cnh/cnh_templates/
         extdata/ -> build/hm/share/cnh/cnh/
+    }
+}
+
+# All Tests. Build using hm --test or hm --config AllTests
+Config: AllTests {
+    Depends: googletest
+    Output: build/AllTest
+    Test: true # Mark The Config as Test
+
+    InputFiles {
+        tests/*.cpp
+        src/*.cpp
+        third_party/docopt/docopt.cpp
+    }
+
+    Includes {
+        headers
+        third_party
     }
 }
