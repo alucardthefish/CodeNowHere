@@ -30,16 +30,7 @@ Config: cnh {
     Output: build/hm/bin/cnh
     InputFiles {
         Main.cpp
-        src/BunchFileBehavior.cpp
-        src/CodeNowHere.cpp
-        src/Helper.cpp
-        src/ICommandBehavior.cpp
-        src/ManyFileBehavior.cpp
-        src/OnlyFileBehavior.cpp
-        src/cnh_cli.cpp
-        src/cnh_structs.cpp
-        src/injawrap.cpp
-        src/cnhengine.cpp
+        src/*.cpp
         third_party/docopt/docopt.cpp
     }
     Includes {
