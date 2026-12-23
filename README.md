@@ -181,7 +181,7 @@ Code Now Here (CNH).
       --ext=<fileext>                 File extension [default: .cpp]
 ```
 
-A file name has the form `name.ext`, and the file is created in the current directory: paths (`src/foo.cpp`) and names without an extension (`Makefile`) are rejected. The extension decides which [template](#templates) is used.
+The file is created in the current directory, and its extension decides which [template](#templates) is used. See [File names](#file-names) for the names that are accepted.
 
 If the file already exists, `this` and `these` ask before replacing it. The default answer is no, also when there is no input to read (a script, a closed stdin): the file is then left as it is and reported as `skipped <file> (exists)`, which is not an error. `bunchof` skips files that already exist.
 
@@ -253,6 +253,33 @@ If the file already exists, `this` and `these` ask before replacing it. The defa
     ```sh
     cnh bunchof 5 --ext .py
     ```
+
+### File names
+
+`this` and `these` accept names of the form `name.ext` or `name.middle.ext`:
+
+* The file is always created in the current directory. Path separators (`/` and `\`) are rejected on every system, so cnh cannot write anywhere else.
+* An extension is required.
+* A name has at most two dots.
+* `name` may contain the letters A-Z and a-z, digits, `_` and `-`. It may be empty, as in `.py`.
+* `middle` may contain only letters and digits.
+* `ext` may contain letters, digits and `+`.
+
+| Accepted | Rejected | Why |
+|---|---|---|
+| `sample.py` | `src/foo.cpp`, `../x.py`, `C:\x.py` | Contains path separators |
+| `my-file_2.cpp` | `Makefile`, `Dockerfile` | No extension |
+| `app.test.js` | `a.b.c.js` | More than two dots |
+| `x.h++`, `x.c++` | `c++.py` | `+` outside the extension |
+| `Main.JAVA` | `my file.py`, `año.py` | Contains a character that is not allowed |
+
+When a name is rejected, the error says which rule it breaks:
+
+```text
+cnh: src/foo.cpp: not a valid file name: file names must not contain path separators; cnh creates files in the current directory
+```
+
+`bunchof` chooses the names itself. Its `--ext` must start with a dot, followed only by letters, digits, `_`, `-` and `+`.
 
 ### Copyright holder
 

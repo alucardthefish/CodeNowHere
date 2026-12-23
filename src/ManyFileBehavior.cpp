@@ -7,6 +7,7 @@
 
 #include "../headers/ManyFileBehavior.h"
 #include <iostream>
+#include <string>
 
 using std::cerr;
 using std::cout;
@@ -24,8 +25,9 @@ int ManyFileBehavior::CreateCode() {
         comment.clear();
         commentClosureOpt.clear();
 
-        if (!Helper::validateFileName(fileName)) {
-            cerr << "cnh: " << fileName << ": not a valid file name. File name must be in this form 'filename.ext'\n";
+        const std::string nameError = Helper::fileNameError(fileName);
+        if (!nameError.empty()) {
+            cerr << "cnh: " << fileName << ": not a valid file name: " << nameError << '\n';
             anyFailed = true;
             continue;
         }

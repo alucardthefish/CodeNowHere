@@ -13,6 +13,7 @@ set(CNH_GOLDEN_CASES
   this_py
   this_desc_cr
   this_crs
+  this_hplusplus
   these_three
   bunchof_go
   bunchof_upper_ext

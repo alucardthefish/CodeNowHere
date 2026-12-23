@@ -12,7 +12,6 @@
 #include <iostream>
 #include <fstream>
 #include <optional>
-#include <regex>
 #include <vector>
 
 class Helper {
@@ -50,6 +49,14 @@ class Helper {
     // a UTF-8 character, is unchanged. Use this rather than std::tolower, whose behaviour
     // is undefined for a negative char and depends on the locale.
     static std::string toLowerAscii(std::string text);
+    // True for the ASCII letters and digits, whatever the locale.
+    static bool isAsciiAlnum(char c);
+    // The rule that `fileName` breaks, as text for an error message, or "" when the name
+    // is accepted. The rules are documented in the README ("File names"). They are an
+    // allow-list, and the only thing that keeps cnh from writing outside the current
+    // directory: path separators and drive letters must stay rejected.
+    static std::string fileNameError(const std::string& fileName);
+    // True when fileNameError finds nothing wrong.
     static bool validateFileName(const std::string& fileName);
     // True when `answer` is y/yes (any case); an empty answer takes `dflt` instead.
     static bool isYes(std::string answer, const std::string& dflt = "");

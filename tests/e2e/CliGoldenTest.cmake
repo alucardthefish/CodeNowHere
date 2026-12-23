@@ -89,6 +89,10 @@ elseif(CASE STREQUAL "this_crs")
   # A holder ending with a dot must not give a doubled period.
   set(cnh_args this a.py -a "${author}" "--crs=Acme Inc.")
 
+elseif(CASE STREQUAL "this_hplusplus")
+  # "+" is accepted in the extension (CNH-26): h++.tpl is used.
+  set(cnh_args this x.h++ -a "${author}")
+
 elseif(CASE STREQUAL "these_three")
   set(cnh_args these a.py b.js c.cpp -a "${author}")
   set(stdout_regex "Output: 3/3 files were created")
