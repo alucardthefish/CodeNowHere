@@ -24,6 +24,9 @@ Set {
     # Override with: hm -b --config cnh --var DATADIR=/opt/cnh/share/cnh
     DATADIR = /usr/local/share/cnh
     DATADIR_FROM_BINDIR = ../share/cnh
+    # Shown by cnh --version. The version number is only kept in CMakeLists.txt,
+    # which HelpMake cannot read. Set it with: --var VERSION=<version>
+    VERSION = unversioned
 }
 
 Dependency: googletest {
@@ -61,6 +64,7 @@ Config: cnh {
         # Joined form (-isystem<dir>) so it stays a single flag.
         !?cl: -isystemthird_party
         # Same as the target_compile_definitions of src/CMakeLists.txt.
+        -DCNH_VERSION="[[VERSION]]"
         -DCNH_DATADIR="[[DATADIR]]"
         -DCNH_DATADIR_FROM_BINDIR="[[DATADIR_FROM_BINDIR]]"
         # GCC/MinGW only: no dependency on the target's libstdc++ version.
@@ -81,8 +85,9 @@ Config: AllTests {
     # Without this, hm --test only builds the tests and reports PASS.
     Run: true
     Flags {
-        # Same as the target_compile_definitions of tests/CMakeLists.txt, but
-        # relative: AllTests.cpp makes them absolute when it starts.
+        # Same as the target_compile_definitions of tests/CMakeLists.txt, but the
+        # directories are relative: AllTests.cpp makes them absolute when it starts.
+        -DCNH_VERSION="[[VERSION]]"
         -DCNH_TEST_TEMPLATES_DIR="templates"
         -DCNH_TEST_EXTDATA_DIR="extdata"
     }

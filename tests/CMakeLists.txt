@@ -56,8 +56,10 @@ target_link_libraries(
 )
 # Fallback resource locations for running AllTests by hand from any directory.
 # The CNH_TEMPLATES / CNH_EXTDATA environment variables still take precedence.
+# CNH_VERSION is needed by ../src/cnh_cli.cpp, as in src/CMakeLists.txt.
 target_compile_definitions(
     AllTests PRIVATE
+    CNH_VERSION="${PROJECT_VERSION}"
     CNH_TEST_TEMPLATES_DIR="${CMAKE_SOURCE_DIR}/templates"
     CNH_TEST_EXTDATA_DIR="${CMAKE_SOURCE_DIR}/extdata"
 )
@@ -74,6 +76,13 @@ gtest_discover_tests(
     WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
     DISCOVERY_TIMEOUT 60
 )
+
+# cnh --version prints the version of the project() call (CNH-25).
+string(REPLACE "." "[.]" CNH_VERSION_REGEX "${PROJECT_VERSION}")
+add_test(NAME Version.MatchesProjectVersion COMMAND cnh --version)
+set_tests_properties(Version.MatchesProjectVersion PROPERTIES
+    PASS_REGULAR_EXPRESSION "^CodeNowHere ${CNH_VERSION_REGEX}\r?\n$"
+    TIMEOUT 30)
 
 # End-to-end test of templates with an unusable header (CNH-17).
 add_test(

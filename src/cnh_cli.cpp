@@ -34,7 +34,8 @@ R"(Code Now Here (CNH).
       --ext=<fileext>                 File extension [default: .cpp]
 )";
 
-    const char VERSION[] = "CodeNowHere 3.0.0";
+    // CNH_VERSION is defined by the build, from project() in CMakeLists.txt.
+    const char VERSION[] = "CodeNowHere " CNH_VERSION;
 
     namespace {
 
