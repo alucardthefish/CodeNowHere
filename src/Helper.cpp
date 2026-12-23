@@ -28,7 +28,6 @@
 #include <system_error>
 #include <utility>
 
-using std::cout;
 using std::istream;
 using std::ostream;
 using std::string;
