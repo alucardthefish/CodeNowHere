@@ -85,8 +85,9 @@ Config: AllTests {
     # Without this, hm --test only builds the tests and reports PASS.
     Run: true
     Flags {
-        # Same as the target_compile_definitions of tests/CMakeLists.txt, but
-        # relative: AllTests.cpp makes them absolute when it starts.
+        # Same as the target_compile_definitions of tests/CMakeLists.txt, but the
+        # directories are relative: AllTests.cpp makes them absolute when it starts.
+        -DCNH_VERSION="[[VERSION]]"
         -DCNH_TEST_TEMPLATES_DIR="templates"
         -DCNH_TEST_EXTDATA_DIR="extdata"
     }
