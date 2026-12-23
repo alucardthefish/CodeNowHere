@@ -1,11 +1,12 @@
 # CodeNowHere (cnh) - optional HelpMake build.
 # CMake stays the supported build (install, packaging, tests); this file only
-# builds the cnh executable from source and propose a test suite.
+# builds the cnh executable from source and runs the GoogleTest unit tests. The
+# end-to-end tests in tests/e2e/ run only with CMake (ctest).
 #
 #   hm -b --config cnh                    release build -> build/hm/bin/cnh
 #   hm -b --config cnh --var OPT="-g -O0" debug build
 #   hm -b --config cnh --dry-run          print the commands without running them
-#   hm --test                             Build all tests
+#   hm --test                             build and run the unit tests
 #
 # The templates are copied to build/hm/share/cnh/cnh_templates, which is where
 # cnh looks for them relative to its executable (<exe dir>/../share/cnh/...),
@@ -72,11 +73,19 @@ Config: cnh {
     }
 }
 
-# All Tests. Build using hm --test or hm --config AllTests
+# The unit tests. Run them with hm --test, from the directory of this file.
 Config: AllTests {
     Depends: googletest
     Output: build/AllTest
-    Test: true # Mark The Config as Test
+    Test: true
+    # Without this, hm --test only builds the tests and reports PASS.
+    Run: true
+    Flags {
+        # Same as the target_compile_definitions of tests/CMakeLists.txt, but
+        # relative: AllTests.cpp makes them absolute when it starts.
+        -DCNH_TEST_TEMPLATES_DIR="templates"
+        -DCNH_TEST_EXTDATA_DIR="extdata"
+    }
 
     InputFiles {
         tests/*.cpp
