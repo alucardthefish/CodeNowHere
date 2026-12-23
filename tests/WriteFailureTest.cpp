@@ -326,4 +326,38 @@ TEST_F(WriteFailureTest, BunchRejectsAnExtensionWithoutADot) {
     EXPECT_FALSE(fs::exists(work_ / "File1py"));
 }
 
+TEST_F(WriteFailureTest, BunchAcceptsAnExtensionWithPlus) {
+    writeFile(templates_ / "plus.tpl", "!!cnh {\"suffix\":\"h++\"}\nFile: {{ cnh_file }}\n");
+    BunchFileBehavior behavior;
+    EXPECT_EQ(0, run(behavior, cnh::initForOptionBunch(1, ".h++", "Joe", false)));
+    EXPECT_EQ("File: File1.h++\n", readFile(work_ / "File1.h++"));
+}
+
+// ------------------------------------------------------------- path traversal
+
+// No command writes outside the current directory (CNH-26).
+TEST_F(WriteFailureTest, PathsAreRejectedInEveryMode) {
+    const std::vector<std::string> paths = {
+        "../x.py", "a/../../x.py", "/tmp/x.py", "C:\\x.py", "..\\x.py", "src/foo.cpp",
+    };
+    for (const auto& path : paths) {
+        SCOPED_TRACE(path);
+        const std::string expected = "cnh: " + path + ": not a valid file name: file names must not contain path separators";
+
+        OnlyFileBehavior only;
+        EXPECT_EQ(1, run(only, cnh::initForOptionThis(path, "Joe", "", false)));
+        EXPECT_TRUE(contains(err_, expected)) << err_;
+
+        ManyFileBehavior many;
+        EXPECT_EQ(1, run(many, cnh::initForOptionThese({path}, "Joe", false)));
+        EXPECT_TRUE(contains(err_, expected)) << err_;
+
+        BunchFileBehavior bunch;
+        EXPECT_EQ(1, run(bunch, cnh::initForOptionBunch(1, "." + path, "Joe", false)));
+        EXPECT_TRUE(contains(err_, "--ext may contain only")) << err_;
+    }
+    EXPECT_TRUE(fs::is_empty(work_));
+    EXPECT_FALSE(fs::exists(root_ / "x.py"));
+}
+
 } // namespace

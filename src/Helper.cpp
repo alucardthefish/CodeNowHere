@@ -182,19 +182,42 @@ string Helper::toLowerAscii(string text) {
     return text;
 }
 
-bool Helper::validateFileName(const string& fileName)
-// validateFileName: receives the file name string and evaluates if its a correct format
-// returns: true if is correct false otherwise.
-{
-    bool result = false;
-    try {
-        std::regex re("^[A-Za-z0-9_-]*(\\.)?[A-Za-z0-9]*(\\.)[A-Za-z0-9]+$");
-        std::smatch match;
-        result = std::regex_search(fileName, match, re) && (match.size() > 1);
-    } catch (const std::regex_error& e) {
-        cout << "ERROR: syntax error in the regular expresion:" << e.what() << '\n';
+bool Helper::isAsciiAlnum(char c) {
+    return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9');
+}
+
+string Helper::fileNameError(const string& fileName) {
+    if (fileName.empty()) {
+        return "the file name is empty";
     }
-    return result;
+    // The character check below would also reject separators; this gives a better message.
+    if (fileName.find_first_of("/\\") != string::npos) {
+        return "file names must not contain path separators; cnh creates files in the current directory";
+    }
+    // The allow-list. It also keeps out drive letters and NTFS streams ("C:x.py").
+    const auto isAllowed = [](char c) { return isAsciiAlnum(c) || c == '_' || c == '-' || c == '+' || c == '.'; };
+    if (!std::all_of(fileName.begin(), fileName.end(), isAllowed)) {
+        return "file names may contain only the letters A-Z and a-z, digits, '_', '-', '.' and, in the extension, '+'";
+    }
+
+    const size_t lastDot = fileName.rfind('.');
+    if (lastDot == string::npos || lastDot + 1 == fileName.size()) {
+        return "a file extension is required, as in 'name.ext'";
+    }
+    if (std::count(fileName.begin(), fileName.end(), '.') > 2) {
+        return "too many dots; a file name may have at most two, as in 'name.test.js'";
+    }
+    if (fileName.find('+') < lastDot) {
+        return "'+' is only allowed in the extension, as in 'name.h++'";
+    }
+    if (fileName.find_first_of("_-", fileName.find('.')) != string::npos) {
+        return "'_' and '-' are only allowed before the first dot";
+    }
+    return "";
+}
+
+bool Helper::validateFileName(const string& fileName) {
+    return fileNameError(fileName).empty();
 }
 
 bool Helper::isYes(string answer, const string& dflt) {

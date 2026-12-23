@@ -6,23 +6,27 @@
 // ****************************************************************************
 
 #include "../headers/BunchFileBehavior.h"
+#include <algorithm>
 #include <filesystem>
 #include <iostream>
-#include <regex>
 #include <string>
 #include <system_error>
 
 using std::cerr;
-using std::cout;
 using std::string;
 
 int  BunchFileBehavior::CreateCode() {
 
     const string ext = Helper::toLowerAscii(bunchExt);
 
-    if (!ValidateExt(ext))
+    if (!ext.starts_with('.'))
     {
         cerr << "cnh: the extension option --ext must start with a dot. For instance: '.py'\n";
+        return 1;
+    }
+    if (!ValidateExt(ext))
+    {
+        cerr << "cnh: the extension option --ext may contain only letters, digits, '_', '-' and '+' after the dot\n";
         return 1;
     }
 
@@ -55,14 +59,10 @@ int  BunchFileBehavior::CreateCode() {
 }
 
 
+// A dot, then only letters, digits, '_', '-' and '+': like Helper::fileNameError, this
+// keeps path separators out of the names of the files created.
 bool BunchFileBehavior::ValidateExt(const string& ext) {
-    bool result = false;
-	try {
-		std::regex re("^\\.([A-Za-z0-9_-]*)$");
-		std::smatch match;
-		result = std::regex_search(ext, match, re) && (match.size() > 1);
-	} catch (const std::regex_error& e) {
-		cout << "Error:" << e.what() << '\n';
-	}
-	return result;
+    return ext.starts_with('.') && std::all_of(ext.begin() + 1, ext.end(), [](char c) {
+        return Helper::isAsciiAlnum(c) || c == '_' || c == '-' || c == '+';
+    });
 }

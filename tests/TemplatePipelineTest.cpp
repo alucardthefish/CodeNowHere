@@ -16,6 +16,7 @@
 #include <sstream>
 #include <string>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 #include "../headers/Helper.h"
@@ -316,12 +317,25 @@ TEST(ValidateFileName, AcceptsPlainFileNames) {
         {"my_file.test.js", true},
         {"my-file.cpp", true},
         {"Main2.JAVA", true},
+        {".py", true},
+        {"x.h++", true},
+        {"x.c++", true},
+        {"my_file.test.h++", true},
     });
 }
 
 TEST(ValidateFileName, RejectsPathsAndEmptyNames) {
     expectValidation({
         {"../x.py", false},
+        {"..\\x.py", false},
+        {"a/../../x.py", false},
+        {"/tmp/x.py", false},
+        {"C:\\x.py", false},
+        {"C:x.py", false},
+        {"src/foo.cpp", false},
+        {"../x.h++", false},
+        {"a.py\n", false},
+        {"../x\na.py", false},  // each line is checked, not only the last one
         {"a/b.py", false},
         {"a\\b.py", false},
         {"/abs.py", false},
@@ -332,14 +346,41 @@ TEST(ValidateFileName, RejectsPathsAndEmptyNames) {
     });
 }
 
-// These pin today's behaviour, which is surprising. CNH-26 ([M9]) decides and documents
-// the file-name contract; update these expectations there.
-TEST(ValidateFileName, PinsCurrentBehaviourForM9Cases) {
+TEST(ValidateFileName, RejectsNamesOutsideTheNameExtForm) {
     expectValidation({
-        {"Makefile", false},  // extensionless names are rejected
-        {"x.h++", false},     // '+' is rejected, so the h++ suffix of h++.tpl is unreachable
-        {"a.b.c.d", false},   // more than two dots is rejected
+        {"Makefile", false},
+        {"name.", false},
+        {"a.b.c.d", false},
+        {"c++.py", false},
+        {"a.c++.txt", false},
+        {"a.my_ext", false},
+        {"a.b-c.js", false},
+        {"a\xC3\xB1o.py", false},
     });
+}
+
+// The message names the rule that was broken (CNH-26).
+TEST(FileNameError, StatesTheRuleThatWasBroken) {
+    const std::vector<std::pair<std::string, std::string>> cases = {
+        {"", "is empty"},
+        {"src/foo.cpp", "path separators"},
+        {"../x.py", "path separators"},
+        {"..\\x.py", "path separators"},
+        {"C:\\x.py", "path separators"},
+        {"C:x.py", "may contain only"},
+        {"my file.py", "may contain only"},
+        {"Makefile", "extension is required"},
+        {"name.", "extension is required"},
+        {"..", "extension is required"},
+        {"a.b.c.d", "too many dots"},
+        {"c++.py", "'+' is only allowed in the extension"},
+        {"a.my_ext", "before the first dot"},
+    };
+    for (const auto& [fileName, rule] : cases) {
+        const std::string error = Helper::fileNameError(fileName);
+        EXPECT_NE(std::string::npos, error.find(rule)) << "file name \"" << fileName << "\": " << error;
+    }
+    EXPECT_EQ("", Helper::fileNameError("x.h++"));
 }
 
 // ---------------------------------------------------------------------------
@@ -358,6 +399,11 @@ std::vector<std::string> foundTemplateNames(std::string_view fileName) {
 TEST(FindTemplates, FindsTemplateForKnownExtension) {
     EXPECT_EQ(std::vector<std::string>{"python.tpl"}, foundTemplateNames("main.py"));
     EXPECT_EQ(std::vector<std::string>{"javascript.tpl"}, foundTemplateNames("my_file.test.js"));
+}
+
+TEST(FindTemplates, FindsTemplateForExtensionWithPlus) {
+    EXPECT_EQ(std::vector<std::string>{"h++.tpl"}, foundTemplateNames("x.h++"));
+    EXPECT_EQ(std::vector<std::string>{"c++.tpl"}, foundTemplateNames("x.c++"));
 }
 
 TEST(FindTemplates, MatchesExtensionCaseInsensitively) {

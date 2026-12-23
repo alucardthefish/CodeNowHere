@@ -7,13 +7,15 @@
 
 #include "../headers/OnlyFileBehavior.h"
 #include <iostream>
+#include <string>
 
 using std::cerr;
 
 int OnlyFileBehavior::CreateCode() {
     // file name validation
-    if (!Helper::validateFileName(fileName)) {
-        cerr << "cnh: " << fileName << ": not a valid file name. File name must be in this form 'filename.ext'\n";
+    const std::string nameError = Helper::fileNameError(fileName);
+    if (!nameError.empty()) {
+        cerr << "cnh: " << fileName << ": not a valid file name: " << nameError << '\n';
         return 1;
     }
 
