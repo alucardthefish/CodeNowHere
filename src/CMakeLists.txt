@@ -17,8 +17,10 @@ list(APPEND ${project}_SOURCES
 add_executable(cnh ${${project}_SOURCES} )
 target_link_libraries(cnh PRIVATE docopt inja cnh_warnings)
 
-# Where Helper looks for the installed templates (see the top-level CMakeLists.txt).
+# The version for cnh --version, and where Helper looks for the installed
+# templates (see the top-level CMakeLists.txt).
 target_compile_definitions(cnh PRIVATE
+    CNH_VERSION="${PROJECT_VERSION}"
     CNH_DATADIR="${CNH_INSTALL_DATADIR}"
     CNH_DATADIR_FROM_BINDIR="${CNH_DATADIR_FROM_BINDIR}"
 )

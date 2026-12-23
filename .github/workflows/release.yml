@@ -4,8 +4,33 @@ on:
   release:
     types: [created]
 
+# gh release upload needs write access to the release.
+permissions:
+  contents: write
+
 jobs:
+  # The version number is only written in the project() call of CMakeLists.txt.
+  # Stop before building anything if the release tag does not match it (CNH-25).
+  check-version:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check that the tag matches the project version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          cmake -S . -B build -DBUILD_TESTING=OFF
+          version="$(sed -n 's/^CMAKE_PROJECT_VERSION:STATIC=//p' build/CMakeCache.txt)"
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::Release tag '$TAG' does not match 'v$version', the project version in CMakeLists.txt. Update project(cnh VERSION ...) or fix the tag."
+            exit 1
+          fi
+
   build:
+    needs: check-version
     strategy:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
@@ -38,12 +63,10 @@ jobs:
           cd build
           cpack
 
+      # The glob matches the one package CPack writes, whatever its version.
       - name: Upload release artifact
-        uses: actions/upload-release-asset@v1
+        shell: bash
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          upload_url: ${{ github.event.release.upload_url }}
-          asset_path: build/cnh-${{ runner.os == 'Windows' && 'windows' || runner.os == 'Linux' && 'linux' || 'macos' }}-${{ '3.0.0' }}.${{ runner.os == 'Windows' && 'exe' || runner.os == 'Linux' && 'deb' || 'dmg' }}
-          asset_name: cnh-${{ runner.os == 'Windows' && 'windows' || runner.os == 'Linux' && 'linux' || 'macos' }}-${{ '3.0.0' }}.${{ runner.os == 'Windows' && 'exe' || runner.os == 'Linux' && 'deb' || 'dmg' }}
-          asset_content_type: application/octet-stream
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" build/cnh-* --clobber
