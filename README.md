@@ -533,6 +533,15 @@ cnh's own code is compiled with extra warnings (`/W4` on MSVC, `-Wall -Wextra -W
         ```
     * With Visual Studio the executable is at `build/tests/Debug/AllTests.exe`.
 
+### Check the Debian package
+
+The `deb-package` CI job builds the `.deb`, runs `lintian` on it, then installs, runs and removes it in a clean Debian container. To repeat the container check on Linux with Docker, after running `cpack` in `build/`:
+
+```bash
+docker run --rm -v "$PWD/build:/pkg:ro" -v "$PWD/tests/package:/check:ro" \
+  debian:stable-slim bash -c '/check/check_deb.sh /pkg/cnh-linux-*.deb'
+```
+
 ### Usage text in this README
 
 The `Docs.ReadmeUsageMatchesHelp` test fails when the [Usage](#usage) section differs from the output of `cnh --help`. After changing the usage text in `src/cnh_cli.cpp`, copy the new output into the README.
