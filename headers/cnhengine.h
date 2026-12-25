@@ -40,12 +40,13 @@ public:
     // naming the template if rendering fails.
     std::vector<std::string> RenderFile(const std::string& name);
 
-    // Reads the header of every .tpl file in `templateDir`. A template whose header is not
+    // Reads the header of every .tpl file in `templateDir`, in file-name order (by character
+    // code: upper case before lower case), which is also the order of the result. A template whose header is not
     // usable is left out, with a one-line warning naming it on `warnings`. Throws
     // runtime_error if `templateDir` is not a directory or cannot be read.
     static std::vector<TemplateInfo> ScanTemplates(const fs::path& templateDir, std::ostream& warnings = std::cerr);
-    // The templates for the extension of `fileName` (compared in lower case); empty when
-    // it has none. Throws runtime_error if there is no template directory.
+    // The templates for the extension of `fileName` (compared in lower case), in file-name
+    // order; empty when it has none. Callers use the first one. Throws runtime_error if there is no template directory.
     std::vector<std::tuple<fs::path, std::string>> FindTemplates(std::string_view fileName);
     // True when FindTemplates finds a template for `fileName`, which may be only ".ext".
     bool IsFileExtensionTypeSupported(std::string_view fileName);

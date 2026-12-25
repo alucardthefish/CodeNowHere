@@ -126,14 +126,27 @@ vector<CnhEngine::TemplateInfo> CnhEngine::ScanTemplates(const fs::path& templat
         throw std::runtime_error("template directory not found: " + Helper::displayPath(templateDir));
     }
 
-    vector<TemplateInfo> templates;
+    vector<fs::path> files;
     auto entry = fs::directory_iterator(templateDir, ec);
     // increment(ec) instead of ++, which throws. On an error it moves to the end.
     for (; !ec && entry != fs::directory_iterator(); entry.increment(ec)) {
-        const fs::path& file = entry->path();
-        if (file.extension() != ".tpl") {
-            continue;
+        if (entry->path().extension() == ".tpl") {
+            files.push_back(entry->path());
         }
+    }
+    if (ec) {
+        throw std::runtime_error("cannot read the template directory " + Helper::displayPath(templateDir) +
+                                 ": " + ec.message());
+    }
+
+    // The order of directory_iterator is unspecified. Sort by file name, so that when
+    // templates share a suffix the same one comes first on every machine.
+    std::sort(files.begin(), files.end(), [](const fs::path& a, const fs::path& b) {
+        return a.filename().native() < b.filename().native();
+    });
+
+    vector<TemplateInfo> templates;
+    for (const fs::path& file : files) {
         try {
             templates.push_back({ file, readTemplateSuffixes(file) });
         }
@@ -141,10 +154,6 @@ vector<CnhEngine::TemplateInfo> CnhEngine::ScanTemplates(const fs::path& templat
             // One bad template must not stop the others from being used
             warnings << "cnh: warning: ignoring template '" << Helper::displayPath(file) << "': " << e.what() << '\n';
         }
-    }
-    if (ec) {
-        throw std::runtime_error("cannot read the template directory " + Helper::displayPath(templateDir) +
-                                 ": " + ec.message());
     }
     return templates;
 }
