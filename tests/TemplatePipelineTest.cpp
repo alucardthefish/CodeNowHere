@@ -256,14 +256,6 @@ TEST(TemplateSet, DirectoryContainsTemplates) {
 }
 
 TEST(TemplateSet, NoSuffixMapsToTwoTemplates) {
-    // Temporary allow-list of the duplicates that exist today. CNH-29 ([M2]) makes these
-    // suffixes unique and deletes this list. Any other duplicate fails the test.
-    const std::map<std::string, std::set<std::string>> knownDuplicates = {
-        {"cc", {"c++.tpl", "c.tpl"}},
-        {"m", {"matlab.tpl", "objective-c.tpl"}},
-        {"pl", {"perl.tpl", "prolog.tpl"}},
-    };
-
     // suffix -> templates declaring it. FindTemplates lower-cases the requested suffix,
     // so suffixes that differ only in case collide as well.
     std::map<std::string, std::set<std::string>> owners;
@@ -275,23 +267,8 @@ TEST(TemplateSet, NoSuffixMapsToTwoTemplates) {
     }
 
     for (const auto& [suffix, files] : owners) {
-        if (files.size() < 2) {
-            continue;
-        }
-        const auto known = knownDuplicates.find(suffix);
-        if (known != knownDuplicates.end() && known->second == files) {
-            continue;
-        }
-        ADD_FAILURE() << "suffix \"" << suffix << "\" maps to more than one template: " << join(files);
-    }
-
-    // Keep the allow-list honest: once a duplicate is fixed its entry must go
-    for (const auto& [suffix, files] : knownDuplicates) {
-        const auto current = owners.find(suffix);
-        if (current == owners.end() || current->second.size() < 2) {
-            ADD_FAILURE() << "suffix \"" << suffix << "\" is no longer duplicated (" << join(files)
-                          << "): remove it from knownDuplicates";
-        }
+        EXPECT_EQ(1u, files.size())
+            << "suffix \"" << suffix << "\" maps to more than one template: " << join(files);
     }
 }
 
@@ -404,6 +381,17 @@ TEST(FindTemplates, FindsTemplateForKnownExtension) {
 TEST(FindTemplates, FindsTemplateForExtensionWithPlus) {
     EXPECT_EQ(std::vector<std::string>{"h++.tpl"}, foundTemplateNames("x.h++"));
     EXPECT_EQ(std::vector<std::string>{"c++.tpl"}, foundTemplateNames("x.c++"));
+}
+
+// Suffixes that two languages use belong to one template each (CNH-29).
+TEST(FindTemplates, SharedExtensionsHaveOneTemplate) {
+    EXPECT_EQ(std::vector<std::string>{"c++.tpl"}, foundTemplateNames("x.cc"));
+    EXPECT_EQ(std::vector<std::string>{"objective-c.tpl"}, foundTemplateNames("x.m"));
+    EXPECT_EQ(std::vector<std::string>{"perl.tpl"}, foundTemplateNames("x.pl"));
+
+    EXPECT_EQ(std::vector<std::string>{"c.tpl"}, foundTemplateNames("x.c"));
+    EXPECT_EQ(std::vector<std::string>{"matlab.tpl"}, foundTemplateNames("x.mat"));
+    EXPECT_EQ(std::vector<std::string>{"prolog.tpl"}, foundTemplateNames("x.pro"));
 }
 
 TEST(FindTemplates, MatchesExtensionCaseInsensitively) {

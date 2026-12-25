@@ -396,7 +396,7 @@ Besides [inja's own functions](https://pantor.github.io/inja/), cnh adds these h
 
 `text` is a string and `width` an integer. A text that is as long as the width or longer is returned unchanged: it is never truncated. A negative width counts as 0. The width is counted in bytes, so a non-ASCII character, such as an accented letter, counts as more than one.
 
-To add or change templates, copy the whole `templates/` folder, edit the copy and set `CNH_TEMPLATES` to it. That directory replaces the installed one, so keep `aaa_unknow.tpl`, which is used for unknown extensions. Give each extension to one template only: if two have the same one, which of them is used is not defined.
+To add or change templates, copy the whole `templates/` folder, edit the copy and set `CNH_TEMPLATES` to it. That directory replaces the installed one, so keep `aaa_unknow.tpl`, which is used for unknown extensions. Give each extension to one template only: if two have the same one, cnh uses the template whose file name comes first in alphabetical order (upper case before lower case).
 
 If the header of a template cannot be used, because it is missing, is not valid JSON or has no `suffix`, cnh prints a warning that names the file, ignores that template and uses the others.
 
@@ -495,6 +495,8 @@ Lines end with `\n` on Linux and macOS and with `\r\n` on Windows, whatever line
 * Xml
 * Yaml
 * Zig
+
+Some languages share an extension, and each extension belongs to one template: `.cc` creates C++, `.m` Objective-C and `.pl` Perl. Use `.c` for C, `.mat` for MATLAB and `.pro` for Prolog.
 
 For any other extension, cnh asks whether to add a comment header and which comment characters to use. If you answer no, or there is no input to read, the header is omitted.
 

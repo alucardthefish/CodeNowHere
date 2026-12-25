@@ -8,12 +8,15 @@
 // ****************************************************************************
 
 #include <algorithm>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <optional>
 #include <sstream>
 #include <stdexcept>
 #include <string>
 #include <system_error>
+#include <tuple>
 #include <vector>
 
 #include "../headers/cnhengine.h"
@@ -23,6 +26,35 @@
 namespace {
 
 const char kValidTemplate[] = "!!cnh {\"suffix\":\"py\"}\nFile: {{ cnh_file }}\n";
+
+// Sets CNH_TEMPLATES while in scope.
+class ScopedTemplatesDir {
+public:
+    explicit ScopedTemplatesDir(const std::string& dir) {
+        if (const char* value = std::getenv("CNH_TEMPLATES")) {
+            previous_ = value;
+        }
+        set(dir);
+    }
+    ~ScopedTemplatesDir() { set(previous_); }
+    ScopedTemplatesDir(const ScopedTemplatesDir&) = delete;
+    ScopedTemplatesDir& operator=(const ScopedTemplatesDir&) = delete;
+
+private:
+    static void set(const std::optional<std::string>& value) {
+#ifdef _WIN32
+        _putenv_s("CNH_TEMPLATES", value ? value->c_str() : "");   // "" removes the variable
+#else
+        if (value) {
+            setenv("CNH_TEMPLATES", value->c_str(), 1);
+        } else {
+            unsetenv("CNH_TEMPLATES");
+        }
+#endif
+    }
+
+    std::optional<std::string> previous_;
+};
 
 // A fresh template directory under the system temp directory, removed afterwards.
 class TemplateDiscoveryTest : public ::testing::Test {
@@ -111,6 +143,23 @@ TEST_F(TemplateDiscoveryTest, ReadsStringAndArraySuffixes) {
     EXPECT_EQ(std::vector<std::string>{"py"}, templates[0].suffixes);
     EXPECT_EQ((std::vector<std::string>{"js", "mjs"}), templates[1].suffixes);
     EXPECT_EQ("", warnings.str());
+}
+
+// The order of fs::directory_iterator is unspecified (CNH-29). C.tpl sorts before a.tpl
+// by character code, but NTFS lists it after, so an unsorted scan fails on Windows too.
+TEST_F(TemplateDiscoveryTest, TemplatesSharingASuffixComeInFileNameOrder) {
+    for (const char* name : {"z.tpl", "b.tpl", "C.tpl", "a.tpl", "y.tpl"}) {
+        addTemplate(name, kValidTemplate);
+    }
+    const ScopedTemplatesDir templates(dir_.string());
+
+    CnhEngine engine;
+    std::vector<std::string> names;
+    for (const auto& found : engine.FindTemplates("main.py")) {
+        names.push_back(std::get<0>(found).filename().string());
+    }
+
+    EXPECT_EQ((std::vector<std::string>{"C.tpl", "a.tpl", "b.tpl", "y.tpl", "z.tpl"}), names);
 }
 
 TEST_F(TemplateDiscoveryTest, SkipsAHeaderThatIsNotValidJson) {
