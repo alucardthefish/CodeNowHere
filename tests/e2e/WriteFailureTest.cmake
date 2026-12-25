@@ -23,8 +23,6 @@ file(REMOVE_RECURSE "${WORK_DIR}")
 file(MAKE_DIRECTORY "${WORK_DIR}")
 set(empty_stdin "${WORK_DIR}/empty_stdin.txt")
 file(WRITE "${empty_stdin}" "")
-set(yes_stdin "${WORK_DIR}/yes_stdin.txt")
-file(WRITE "${yes_stdin}" "y\n")
 
 # Fixture templates: good.tpl renders py and js files, broken.tpl (brk) has an
 # expression that is never closed, so inja cannot parse it.
@@ -35,16 +33,13 @@ file(WRITE "${fixture_templates}/broken.tpl"
      "!!cnh {\"suffix\":\"brk\"}\nFile: {{ cnh_file \n")
 
 # Runs cnh with the given arguments in `dir` with templates from `templates` and
-# an empty stdin, or the file named by `cnh_stdin` if set. Sets cnh_rc, cnh_out and cnh_err in the caller.
+# an empty stdin. Sets cnh_rc, cnh_out and cnh_err in the caller.
 function(run_cnh dir templates)
-  if(NOT cnh_stdin)
-    set(cnh_stdin "${empty_stdin}")
-  endif()
   execute_process(
     COMMAND "${CMAKE_COMMAND}" -E env "CNH_TEMPLATES=${templates}" "CNH_EXTDATA=${EXTDATA}"
             "${CNH_EXE}" ${ARGN}
     WORKING_DIRECTORY "${dir}"
-    INPUT_FILE "${cnh_stdin}"
+    INPUT_FILE "${empty_stdin}"
     RESULT_VARIABLE rc
     OUTPUT_VARIABLE out
     ERROR_VARIABLE err
@@ -74,13 +69,11 @@ endfunction()
 
 # 1. The target cannot be opened: a.py is a directory (with content, so it cannot
 #    be removed either). Portable stand-in for a read-only directory. It exists,
-#    so the overwrite prompt has to be answered with "y" (CNH-21).
+#    so --force is needed to get as far as opening it (CNH-30).
 set(dir "${WORK_DIR}/unopenable")
 file(MAKE_DIRECTORY "${dir}/a.py")
 file(WRITE "${dir}/a.py/keep.txt" "")
-set(cnh_stdin "${yes_stdin}")
-run_cnh("${dir}" "${TEMPLATES}" this a.py)
-unset(cnh_stdin)
+run_cnh("${dir}" "${TEMPLATES}" this a.py --force)
 expect_reported_failure("this a.py (a.py is a directory)" a.py)
 
 # 1b. A read-only directory, where permissions are enforced (not on Windows, not as root).

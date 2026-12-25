@@ -58,6 +58,8 @@ class Helper {
     static std::string fileNameError(const std::string& fileName);
     // True when fileNameError finds nothing wrong.
     static bool validateFileName(const std::string& fileName);
+    // True when stdin is an interactive terminal, so that there is someone to answer a prompt.
+    static bool stdinIsTerminal();
     // True when `answer` is y/yes (any case); an empty answer takes `dflt` instead.
     static bool isYes(std::string answer, const std::string& dflt = "");
     // Reads one yes/no answer from `in` (see isYes). Returns nullopt when the
@@ -65,7 +67,7 @@ class Helper {
     static std::optional<bool> questionReceptor(const std::string& dflt = "", std::istream& in = std::cin);
     // Reads lines from `in` into `value` until one is non-empty, asking again on
     // `out` after each empty line. Returns false when the input ends first.
-    static bool readNonEmpty(std::string& value, std::istream& in = std::cin, std::ostream& out = std::cout);
+    static bool readNonEmpty(std::string& value, std::istream& in = std::cin, std::ostream& out = std::cerr);
     // Directory of the legacy extdata files ($CNH_EXTDATA, then the install
     // locations), with a trailing separator. Throws runtime_error if none exists.
     static std::string getDataPath();
@@ -89,7 +91,7 @@ class Helper {
     // when a header is wanted. Returns false, leaving the outputs untouched, when
     // the answer is no or the input ends at any of the prompts.
     static bool RequireHeaderAssistance(const std::string& fileName, std::string &initCommentChar, std::string &finalCommentChar,
-                                        std::istream& in = std::cin, std::ostream& out = std::cout);
+                                        std::istream& in = std::cin, std::ostream& out = std::cerr);
 };
 
 #endif

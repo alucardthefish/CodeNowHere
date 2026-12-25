@@ -4,7 +4,8 @@
 #
 # Runs cnh on files with an unknown extension with an empty stdin, as in an IDE
 # task or a CI step. Every command must finish, exit 0 and write the files
-# without a comment header. Before CNH-13 the header prompt looped forever.
+# without a comment header. Before CNH-13 the header prompt looped forever; since
+# CNH-30 nothing is asked at all when stdin is not a terminal.
 
 cmake_minimum_required(VERSION 3.16)
 
@@ -37,8 +38,8 @@ function(run_cnh_at_eof)
     message(FATAL_ERROR "cnh ${ARGN} with an empty stdin did not exit 0 (${rc}).\n"
                         "stdout (first 2000 chars):\n${out_head}\nstderr:\n${err}")
   endif()
-  if(out MATCHES "Input cannot be empty")
-    message(FATAL_ERROR "cnh ${ARGN} asked again for input after it ended:\n${out_head}")
+  if("${out}${err}" MATCHES "Do you want|Input cannot be empty")
+    message(FATAL_ERROR "cnh ${ARGN} prompted although stdin is not a terminal:\n${out_head}\n${err}")
   endif()
 endfunction()
 
@@ -67,4 +68,4 @@ run_cnh_at_eof(bunchof 2 --ext=.xyz)
 expect_headerless(File1.xyz)
 expect_headerless(File2.xyz)
 
-message(STATUS "cnh ended every prompt at end of input and wrote the files without a header")
+message(STATUS "cnh asked nothing and wrote the files without a header")

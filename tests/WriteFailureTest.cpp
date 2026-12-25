@@ -4,7 +4,8 @@
 // Created: Tue Dec  8 2026
 // Description: Unit tests for failed file creation (CNH-16): render and write
 //              errors propagate, no empty file is left behind, only files that
-//              were really written are counted, and CreateCode returns 1.
+//              were really written are counted, and CreateCode returns 1 (2 for
+//              an invalid name).
 //              Also checks that a written file ends with one newline (CNH-23).
 // ****************************************************************************
 
@@ -263,9 +264,9 @@ TEST_F(WriteFailureTest, ThisReportsARenderFailureOnStderrAndReturnsOne) {
     EXPECT_FALSE(fs::exists(work_ / "bad.brk"));
 }
 
-TEST_F(WriteFailureTest, ThisReturnsOneForAnInvalidFileName) {
+TEST_F(WriteFailureTest, ThisReturnsTwoForAnInvalidFileName) {
     OnlyFileBehavior behavior;
-    EXPECT_EQ(1, run(behavior, cnh::initForOptionThis("../x.py", "Joe", "", false)));
+    EXPECT_EQ(2, run(behavior, cnh::initForOptionThis("../x.py", "Joe", "", false)));
     EXPECT_TRUE(contains(err_, "cnh: ../x.py: not a valid file name")) << err_;
 }
 
@@ -285,10 +286,11 @@ TEST_F(WriteFailureTest, TheseCountsOnlyTheFilesThatWereCreated) {
     EXPECT_FALSE(fs::exists(work_ / "bad.brk"));
 }
 
-TEST_F(WriteFailureTest, TheseCountsAnInvalidFileNameAsAFailure) {
+TEST_F(WriteFailureTest, TheseReturnsTwoForAnInvalidFileNameAndCreatesTheOthers) {
     ManyFileBehavior behavior;
-    EXPECT_EQ(1, run(behavior, cnh::initForOptionThese({"ok.py", "a/b.py"}, "Joe", false)));
-    EXPECT_TRUE(contains(out_, "Output: 1/2 files were created")) << out_;
+    // 2 also when another file fails with 1
+    EXPECT_EQ(2, run(behavior, cnh::initForOptionThese({"ok.py", "a/b.py", "bad.brk"}, "Joe", false)));
+    EXPECT_TRUE(contains(out_, "Output: 1/3 files were created")) << out_;
     EXPECT_TRUE(contains(err_, "cnh: a/b.py: not a valid file name")) << err_;
 }
 
@@ -321,7 +323,7 @@ TEST_F(WriteFailureTest, BunchReturnsZeroWhenEveryFileIsCreated) {
 
 TEST_F(WriteFailureTest, BunchRejectsAnExtensionWithoutADot) {
     BunchFileBehavior behavior;
-    EXPECT_EQ(1, run(behavior, cnh::initForOptionBunch(2, "py", "Joe", false)));
+    EXPECT_EQ(2, run(behavior, cnh::initForOptionBunch(2, "py", "Joe", false)));
     EXPECT_TRUE(contains(err_, "--ext must start with a dot")) << err_;
     EXPECT_FALSE(fs::exists(work_ / "File1py"));
 }
@@ -345,15 +347,15 @@ TEST_F(WriteFailureTest, PathsAreRejectedInEveryMode) {
         const std::string expected = "cnh: " + path + ": not a valid file name: file names must not contain path separators";
 
         OnlyFileBehavior only;
-        EXPECT_EQ(1, run(only, cnh::initForOptionThis(path, "Joe", "", false)));
+        EXPECT_EQ(2, run(only, cnh::initForOptionThis(path, "Joe", "", false)));
         EXPECT_TRUE(contains(err_, expected)) << err_;
 
         ManyFileBehavior many;
-        EXPECT_EQ(1, run(many, cnh::initForOptionThese({path}, "Joe", false)));
+        EXPECT_EQ(2, run(many, cnh::initForOptionThese({path}, "Joe", false)));
         EXPECT_TRUE(contains(err_, expected)) << err_;
 
         BunchFileBehavior bunch;
-        EXPECT_EQ(1, run(bunch, cnh::initForOptionBunch(1, "." + path, "Joe", false)));
+        EXPECT_EQ(2, run(bunch, cnh::initForOptionBunch(1, "." + path, "Joe", false)));
         EXPECT_TRUE(contains(err_, "--ext may contain only")) << err_;
     }
     EXPECT_TRUE(fs::is_empty(work_));

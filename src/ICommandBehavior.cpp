@@ -45,7 +45,7 @@ fstream ICommandBehavior::startUsingFile() {
 void ICommandBehavior::CreateProlog() {
     fstream file = startUsingFile();
     if (!file.is_open()) {
-        cout << "Error while opening file\n";
+        cerr << "cnh: " << fileName << ": cannot open the file\n";
     } else {
         string lang = getLang(fileName);
         if (lang == "html") {
@@ -63,7 +63,7 @@ void ICommandBehavior::CreateCommentHeader(int headerLength = 110) {
     fstream file = startUsingFile();
     if (!file.is_open())
     {
-        cout << "Error while opening file\n";
+        cerr << "cnh: " << fileName << ": cannot open the file\n";
     } else
     {
         RegisterDateOfCreation();
@@ -86,7 +86,7 @@ void ICommandBehavior::CreateCommentHeader(int headerLength = 110) {
 void ICommandBehavior::CreateMainTemplate() {
     fstream file = startUsingFile();
     if (!file.is_open()) {
-        cout << "Error while opening file\n";
+        cerr << "cnh: " << fileName << ": cannot open the file\n";
     } else {
         ifstream templateFile;
         string lang = getLang(fileName);
@@ -116,7 +116,7 @@ void ICommandBehavior::CreateMainTemplate() {
                 }
             }
         } catch(const ifstream::failure& e) {
-            cout << "There was a problem with the extension provider:" << e.what() << '\n';
+            cerr << "cnh: there was a problem with the extension provider: " << e.what() << '\n';
         }
         // RAII: Let ifstream destructor handle file closing automatically
         // templateFile.close() is not needed; scoping handles cleanup
@@ -176,27 +176,45 @@ bool ICommandBehavior::ConfirmOverwrite()
     if (!std::filesystem::exists(fileName, ec)) {
         return true;
     }
-    cout << "File " << fileName << " already exists in this directory. If you continue its content will be replaced\n";
-    cout << "Do you want to continue [y/N]: ";
-    const std::optional<bool> answer = Helper::questionReceptor("n");
-    if (!answer) {
-        cout << '\n';    // input ended: no
-    }
-    if (answer.value_or(false)) {
+    if (force) {
         return true;
     }
-    cout << "skipped " << fileName << " (exists)\n";
+    if (!noPrompt) {
+        // Prompts go to stderr: stdout is only for the files created
+        cerr << "File " << fileName << " already exists in this directory. If you continue its content will be replaced\n";
+        cerr << "Do you want to continue [y/N]: ";
+        const std::optional<bool> answer = Helper::questionReceptor("n");
+        if (!answer) {
+            cerr << '\n';    // input ended: no
+        }
+        if (answer.value_or(false)) {
+            return true;
+        }
+    }
+    ReportSkipped();
     return false;
+}
+
+void ICommandBehavior::ReportSkipped() const
+{
+    cerr << "cnh: skipped " << fileName << " (exists)\n";
+}
+
+void ICommandBehavior::AskCommentMarkers()
+{
+    if (noPrompt || !Helper::RequireHeaderAssistance(fileName, comment, commentClosureOpt)) {
+        // No header wanted (or nobody to ask): the file is written without comment markers.
+        comment.clear();
+        commentClosureOpt.clear();
+    }
 }
 
 bool ICommandBehavior::CreateOneFile(bool askHeader)
 {
     try {
         bool isUnknownFile = !engine.IsFileExtensionTypeSupported(fileName);
-        if (isUnknownFile && askHeader && !Helper::RequireHeaderAssistance(fileName, comment, commentClosureOpt)) {
-            // No header wanted (or no input left): write the file without comment markers.
-            comment.clear();
-            commentClosureOpt.clear();
+        if (isUnknownFile && askHeader) {
+            AskCommentMarkers();
         }
         WriteFile(isUnknownFile);
     } catch (const std::exception& e) {
@@ -277,7 +295,7 @@ string ICommandBehavior::getLang(const string& filePath) {
             }
         }
     } catch(const ifstream::failure& e) {
-        cout << "There was a problem with the extension provider:" << e.what() << '\n';
+        cerr << "cnh: there was a problem with the extension provider: " << e.what() << '\n';
     }
 
     file.close();
@@ -324,7 +342,7 @@ void ICommandBehavior::blowCommentByExtensions(const string& ext) {
             }
         }
     } catch(const ifstream::failure& e) {
-        cout << "There was a problem with the extension provider:" << e.what() << '\n';
+        cerr << "cnh: there was a problem with the extension provider: " << e.what() << '\n';
     }
 
     file.close();
@@ -351,6 +369,8 @@ void ICommandBehavior::feed(const cnh::arguments& args) {
     fileNames = args.fileNames;
     bunchExt = args.bunchExt;
     numOfFiles = args.numFiles;
+    force = args.force;
+    noPrompt = args.noPrompt;
 }
 
 std::string ICommandBehavior::nTimesThisString (const std::string& text, int times) {

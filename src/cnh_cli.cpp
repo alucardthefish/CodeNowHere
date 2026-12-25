@@ -17,9 +17,9 @@ namespace cnh {
 R"(Code Now Here (CNH).
 
     Usage:
-      cnh this <filename> [-a <author>] [-d <desc>] [--cr | --crs=<holder>]
-      cnh these <filenames>... [-a <author>] [--cr | --crs=<holder>]
-      cnh bunchof <numfiles> [--ext=<fileext>] [-a <author>] [--cr | --crs=<holder>]
+      cnh this <filename> [-a <author>] [-d <desc>] [--cr | --crs=<holder>] [--force] [--no-prompt]
+      cnh these <filenames>... [-a <author>] [--cr | --crs=<holder>] [--force] [--no-prompt]
+      cnh bunchof <numfiles> [--ext=<fileext>] [-a <author>] [--cr | --crs=<holder>] [--force] [--no-prompt]
       cnh (-h | --help)
       cnh --version
 
@@ -32,6 +32,15 @@ R"(Code Now Here (CNH).
       --cr                            Add copyright line (holder: $CNH_COPYRIGHT or author).
       --crs=<holder>                  Add copyright line for <holder> ({year} = custom line).
       --ext=<fileext>                 File extension [default: .cpp]
+      --force                         Replace existing files without asking.
+      --no-prompt                     Never ask: skip existing files (unless --force) and
+                                      leave out the header of unknown file types.
+                                      Automatic when stdin is not a terminal.
+
+    Exit codes:
+      0  Success. A skipped file is not an error.
+      1  One or more files could not be created.
+      2  Usage error: bad arguments, file name or number of files.
 )";
 
     // CNH_VERSION is defined by the build, from project() in CMakeLists.txt.
@@ -90,7 +99,7 @@ R"(Code Now Here (CNH).
             numOfFiles = parseNumFiles(stringOf(args, "<numfiles>"));
         }
 
-        return init(
+        arguments parsed = init(
             stringOf(args, "<filename>"),
             stringOf(args, "--author"),
             stringOf(args, "--desc"),
@@ -103,6 +112,9 @@ R"(Code Now Here (CNH).
             boolOf(args, "bunchof"),
             copyRightHolder
         );
+        parsed.force = boolOf(args, "--force");
+        parsed.noPrompt = boolOf(args, "--no-prompt");
+        return parsed;
     }
 
 } // cnh namespace

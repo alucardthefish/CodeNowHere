@@ -16,6 +16,9 @@
 #elif defined(__APPLE__)
 #  include <mach-o/dyld.h>
 #endif
+#if !defined(_WIN32)
+#  include <unistd.h>
+#endif
 
 #include "../headers/Helper.h"
 #include <algorithm>
@@ -217,6 +220,16 @@ string Helper::fileNameError(const string& fileName) {
 
 bool Helper::validateFileName(const string& fileName) {
     return fileNameError(fileName).empty();
+}
+
+bool Helper::stdinIsTerminal() {
+#if defined(_WIN32)
+    // Not _isatty: it is also true for other character devices, such as NUL.
+    DWORD mode = 0;
+    return GetConsoleMode(GetStdHandle(STD_INPUT_HANDLE), &mode) != 0;
+#else
+    return isatty(STDIN_FILENO) != 0;
+#endif
 }
 
 bool Helper::isYes(string answer, const string& dflt) {

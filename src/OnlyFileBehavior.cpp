@@ -16,13 +16,13 @@ int OnlyFileBehavior::CreateCode() {
     const std::string nameError = Helper::fileNameError(fileName);
     if (!nameError.empty()) {
         cerr << "cnh: " << fileName << ": not a valid file name: " << nameError << '\n';
-        return 1;
+        return cnh::EXIT_USAGE;
     }
 
     if (!ConfirmOverwrite()) {
-        return 0;   // declined: nothing failed
+        return cnh::EXIT_OK;   // skipped: nothing failed
     }
 
-    return CreateOneFile() ? 0 : 1;
+    return CreateOneFile() ? cnh::EXIT_OK : cnh::EXIT_FAILED;
 }
 

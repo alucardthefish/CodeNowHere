@@ -1,3 +1,0 @@
-File a.py already exists in this directory. If you continue its content will be replaced
-Do you want to continue [y/N]: 
-skipped a.py (exists)

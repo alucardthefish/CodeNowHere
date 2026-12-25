@@ -19,8 +19,13 @@ set(CNH_GOLDEN_CASES
   bunchof_upper_ext
   unknown_ext_closed_stdin
   existing_file_closed_stdin
+  existing_file_piped_yes
+  existing_file_no_prompt
+  existing_file_force
+  bunchof_existing_file
   parent_templates_ignored
   missing_templates
+  missing_argument
   invalid_numfiles
   invalid_file_name
 )
