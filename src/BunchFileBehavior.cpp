@@ -22,19 +22,17 @@ int  BunchFileBehavior::CreateCode() {
     if (!ext.starts_with('.'))
     {
         cerr << "cnh: the extension option --ext must start with a dot. For instance: '.py'\n";
-        return 1;
+        return cnh::EXIT_USAGE;
     }
     if (!ValidateExt(ext))
     {
         cerr << "cnh: the extension option --ext may contain only letters, digits, '_', '-' and '+' after the dot\n";
-        return 1;
+        return cnh::EXIT_USAGE;
     }
 
     bool isUnknownFile = !engine.IsFileExtensionTypeSupported(ext);
-    if (isUnknownFile && !Helper::RequireHeaderAssistance(fileName, comment, commentClosureOpt)) {
-        // No header wanted (or no input left): write the files without comment markers.
-        comment.clear();
-        commentClosureOpt.clear();
+    if (isUnknownFile) {
+        AskCommentMarkers();
     }
 
     bool anyFailed = false;
@@ -47,15 +45,17 @@ int  BunchFileBehavior::CreateCode() {
         fileName = mFileName;
 
         std::error_code ec;
-        if (!std::filesystem::exists(fileName, ec)) { // File is created only if it doesn't already exist
-            // The header question was asked once above, for the whole bunch
-            if (!CreateOneFile(false)) {
-                anyFailed = true;
-            }
-        } // ends if exists
+        if (!force && std::filesystem::exists(fileName, ec)) {
+            ReportSkipped();    // an existing file is never asked about here
+            continue;
+        }
+        // The header question was asked once above, for the whole bunch
+        if (!CreateOneFile(false)) {
+            anyFailed = true;
+        }
     } // ends for
 
-    return anyFailed ? 1 : 0;
+    return anyFailed ? cnh::EXIT_FAILED : cnh::EXIT_OK;
 }
 
 

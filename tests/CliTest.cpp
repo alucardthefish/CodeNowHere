@@ -61,6 +61,21 @@ TEST(CliParseArguments, BunchOfCommand) {
     EXPECT_EQ(0, parseArgs({"bunchof", "0"}).numFiles);
 }
 
+TEST(CliParseArguments, ForceAndNoPromptInEveryMode) {
+    const std::vector<std::vector<std::string>> commands = {{"this", "a.py"}, {"these", "a.py", "b.py"}, {"bunchof", "2"}};
+    for (std::vector<std::string> argv : commands) {
+        SCOPED_TRACE(argv.front());
+        EXPECT_FALSE(parseArgs(argv).force);
+        EXPECT_FALSE(parseArgs(argv).noPrompt);
+        argv.push_back("--force");
+        EXPECT_TRUE(parseArgs(argv).force);
+        EXPECT_FALSE(parseArgs(argv).noPrompt);
+        argv.push_back("--no-prompt");
+        EXPECT_TRUE(parseArgs(argv).force);
+        EXPECT_TRUE(parseArgs(argv).noPrompt);
+    }
+}
+
 TEST(CliParseArguments, InvalidNumFilesStopsTheRun) {
     for (const std::string text : {"abc", "5abc", "3.5", " 3", "", "99999999999999"}) {
         EXPECT_THROW(parseArgs({"bunchof", text}), cnh::usage_error) << "numfiles '" << text << "'";

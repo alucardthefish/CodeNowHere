@@ -12,7 +12,7 @@ For more information on `docopt.cpp`, please see [this page](http://docopt.org/)
 
 This is a very humble project. I am not using any framework to develop this project. However, originally it uses `autotools` for generating the configuration files and the *Makefile* to build and install the project on linux systems but now we changed it to use `cmake` in order to be able to build and install in multiple system platforms. I am learning while doing, so may there be lots of mistakes and errors in designing and coding. I'll be thankful for any recommendation for improving the code.
 
-> This README describes the current `master` branch. The published [v3.0.0 installers](#install-a-released-version-v300) are older: they have no `--crs` option or `CNH_COPYRIGHT` variable, find their templates only as described in that section, and do not report failures through the [exit code](#exit-codes). `cnh --version` prints 3.0.0 for both.
+> This README describes the current `master` branch. The published [v3.0.0 installers](#install-a-released-version-v300) are older: they have no `--crs`, `--force` or `--no-prompt` option or `CNH_COPYRIGHT` variable, find their templates only as described in that section, and do not report failures through the [exit code](#exit-codes). `cnh --version` prints 3.0.0 for both.
 
 ## Install a released version (v3.0.0)
 
@@ -164,9 +164,9 @@ This is the output of `cnh --help`:
 Code Now Here (CNH).
 
     Usage:
-      cnh this <filename> [-a <author>] [-d <desc>] [--cr | --crs=<holder>]
-      cnh these <filenames>... [-a <author>] [--cr | --crs=<holder>]
-      cnh bunchof <numfiles> [--ext=<fileext>] [-a <author>] [--cr | --crs=<holder>]
+      cnh this <filename> [-a <author>] [-d <desc>] [--cr | --crs=<holder>] [--force] [--no-prompt]
+      cnh these <filenames>... [-a <author>] [--cr | --crs=<holder>] [--force] [--no-prompt]
+      cnh bunchof <numfiles> [--ext=<fileext>] [-a <author>] [--cr | --crs=<holder>] [--force] [--no-prompt]
       cnh (-h | --help)
       cnh --version
 
@@ -179,11 +179,20 @@ Code Now Here (CNH).
       --cr                            Add copyright line (holder: $CNH_COPYRIGHT or author).
       --crs=<holder>                  Add copyright line for <holder> ({year} = custom line).
       --ext=<fileext>                 File extension [default: .cpp]
+      --force                         Replace existing files without asking.
+      --no-prompt                     Never ask: skip existing files (unless --force) and
+                                      leave out the header of unknown file types.
+                                      Automatic when stdin is not a terminal.
+
+    Exit codes:
+      0  Success. A skipped file is not an error.
+      1  One or more files could not be created.
+      2  Usage error: bad arguments, file name or number of files.
 ```
 
 The file is created in the current directory, and its extension decides which [template](#templates) is used. See [File names](#file-names) for the names that are accepted.
 
-If the file already exists, `this` and `these` ask before replacing it. The default answer is no, also when there is no input to read (a script, a closed stdin): the file is then left as it is and reported as `skipped <file> (exists)`, which is not an error. `bunchof` skips files that already exist.
+If the file already exists, `this` and `these` ask before replacing it; the default answer is no. A file that is not replaced is left as it is and reported on stderr as `cnh: skipped <file> (exists)`, which is not an error. `bunchof` skips files that already exist without asking. With `--force`, all three replace them without asking.
 
 ### Examples
 
@@ -312,14 +321,29 @@ cnh these MyFileD.py MyFileE.go --cr
 
 In PowerShell, set it with `$env:CNH_COPYRIGHT = "Acme Corp"`.
 
+## Use in scripts
+
+cnh can run from scripts, editors and CI without anyone to answer its questions:
+
+* `--no-prompt`: cnh never reads stdin. Existing files are skipped, and files with an unknown extension are created without a comment header.
+* `--force`: existing files are replaced without asking. It does not answer the question about unknown extensions; add `--no-prompt` for that.
+* When stdin is not an interactive terminal, such as a pipe, a redirected file or `/dev/null`, cnh behaves as if `--no-prompt` were given. `echo y | cnh this a.py` therefore does not replace an existing `a.py`: use `--force`.
+
+Only the output about created files goes to stdout. Errors, warnings, skipped files and questions go to stderr; all but the questions start with `cnh: `.
+
+```sh
+cnh this a.py --force 2> errors.log || echo "cnh failed with exit code $?"
+```
+
 ## Exit codes
 
 | Code | Meaning |
 |---|---|
-| 0 | Success. Also when you answer no to replacing a file, when `bunchof` skips existing files, and for `--help` and `--version`. |
-| 1 | The command line is invalid, the template directory was not found, or at least one file could not be created. |
+| 0 | Success. Also when an existing file is skipped, and for `--help` and `--version`. |
+| 1 | One or more files could not be created, or the template directory was not found. |
+| 2 | Usage error: bad arguments, an invalid file name or `--ext`, or an invalid number of files. |
 
-Error messages go to stderr. When one file of `these` or `bunchof` fails, the others are still created.
+When one file of `these` or `bunchof` fails, the others are still created. If `these` gets an invalid file name, it exits with 2 after creating the others, even if one of those fails too.
 
 ## Templates
 
@@ -498,7 +522,7 @@ Lines end with `\n` on Linux and macOS and with `\r\n` on Windows, whatever line
 
 Some languages share an extension, and each extension belongs to one template: `.cc` creates C++, `.m` Objective-C and `.pl` Perl. Use `.c` for C, `.mat` for MATLAB and `.pro` for Prolog.
 
-For any other extension, cnh asks whether to add a comment header and which comment characters to use. If you answer no, or there is no input to read, the header is omitted.
+For any other extension, cnh asks whether to add a comment header and which comment characters to use. If you answer no, or cnh [does not ask](#use-in-scripts), the header is omitted.
 
 # Tests
 
@@ -550,7 +574,7 @@ The `Docs.ReadmeUsageMatchesHelp` test fails when the [Usage](#usage) section di
 
 ### End-to-end tests and golden files
 
-The `CliGolden.*` tests run the built `cnh` binary once per case, in a fresh directory under `build/tests/e2e_golden/`, with an empty stdin, a fixed author and the source `templates/`. Each case checks the exit code, then compares the files it creates, its stdout and its stderr with the golden files in `tests/e2e/golden/<case>/`. The creation date and the copyright year are replaced by `<DATE>` and `<YEAR>` before comparing, and Windows line endings by LF. The cases are listed in [`tests/e2e/CliGoldenCases.cmake`](tests/e2e/CliGoldenCases.cmake) and defined in [`tests/e2e/CliGoldenTest.cmake`](tests/e2e/CliGoldenTest.cmake).
+The `CliGolden.*` tests run the built `cnh` binary once per case, in a fresh directory under `build/tests/e2e_golden/`, with a stdin that is not a terminal, a fixed author and the source `templates/`. Each case checks the exit code, then compares the files it creates, its stdout and its stderr with the golden files in `tests/e2e/golden/<case>/`. The creation date and the copyright year are replaced by `<DATE>` and `<YEAR>` before comparing, and Windows line endings by LF. The cases are listed in [`tests/e2e/CliGoldenCases.cmake`](tests/e2e/CliGoldenCases.cmake) and defined in [`tests/e2e/CliGoldenTest.cmake`](tests/e2e/CliGoldenTest.cmake).
 
 * Run only these tests:
     ```bash

@@ -18,6 +18,7 @@ int ManyFileBehavior::CreateCode() {
     size_t numFiles = fileNames.size();
     int numFilesCreated = 0;
     bool anyFailed = false;
+    bool anyInvalidName = false;
     for(auto const& mFileName : fileNames) {
 
         fileName = mFileName;
@@ -28,12 +29,12 @@ int ManyFileBehavior::CreateCode() {
         const std::string nameError = Helper::fileNameError(fileName);
         if (!nameError.empty()) {
             cerr << "cnh: " << fileName << ": not a valid file name: " << nameError << '\n';
-            anyFailed = true;
+            anyInvalidName = true;
             continue;
         }
 
         if (!ConfirmOverwrite()) {
-            continue;   // declined: not created, but nothing failed
+            continue;   // skipped: not created, but nothing failed
         }
 
         // Only a file that was really written is counted
@@ -44,7 +45,10 @@ int ManyFileBehavior::CreateCode() {
         }
     }//end for
     cout << "Output: " << numFilesCreated << "/" << numFiles << " files were created\n";
-    return anyFailed ? 1 : 0;
+    if (anyInvalidName) {
+        return cnh::EXIT_USAGE;     // even if another file failed: the command line has to be fixed
+    }
+    return anyFailed ? cnh::EXIT_FAILED : cnh::EXIT_OK;
 }
 
 

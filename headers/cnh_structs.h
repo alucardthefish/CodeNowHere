@@ -13,6 +13,11 @@
 
 namespace cnh {
 
+    // Exit codes of cnh, documented in the README and in --help.
+    constexpr int EXIT_OK = 0;
+    constexpr int EXIT_FAILED = 1;  // one or more files could not be created
+    constexpr int EXIT_USAGE = 2;   // bad arguments, including an invalid file name
+
     struct arguments {
         
         std::string fileName;
@@ -26,6 +31,8 @@ namespace cnh {
         bool optThis = false;
         bool optThese = false;
         bool optBunch = false;
+        bool force = false;    // --force: replace existing files without asking
+        bool noPrompt = false; // --no-prompt, or stdin is not a terminal: never read stdin
     };
 
     arguments initForOptionThis(const std::string& fileName, const std::string& author, const std::string& desc, bool copyRight, const std::string& copyRightHolder = "");
