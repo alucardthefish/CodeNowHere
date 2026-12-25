@@ -110,18 +110,37 @@ elseif(APPLE)
     set(CPACK_PACKAGE_FILE_NAME "cnh-macos-${PROJECT_VERSION}")
 else()
     set(CPACK_GENERATOR "DEB")  # Use DEB for Linux
-    set(CPACK_DEBIAN_PACKAGE_CONTROL_EXTRA "${CMAKE_BINARY_DIR}/postinst")
-
-    file(WRITE ${CMAKE_BINARY_DIR}/postinst
-      "#!/bin/sh
-      set -e
-      echo 'export CNH_TEMPLATES=/usr/share/cnh/cnh_templates' > /etc/profile.d/cnh.sh
-      chmod 644 /etc/profile.d/cnh.sh"
-    )
-
-
+    # No maintainer scripts: cnh finds its templates relative to the executable,
+    # so the package only has files, and dpkg removes all of them.
     set(CPACK_PACKAGE_FILE_NAME "cnh-linux-${PROJECT_VERSION}")
-    set(CPACK_DEBIAN_PACKAGE_MAINTAINER "Sergio Ortiz Paz")  # Required for DEB
+    set(CPACK_DEBIAN_PACKAGE_NAME "codenowhere")
+    set(CPACK_DEBIAN_PACKAGE_MAINTAINER "Sergio Ortiz Paz <${CPACK_PACKAGE_CONTACT}>")
+    set(CPACK_DEBIAN_PACKAGE_HOMEPAGE "https://github.com/alucardthefish/CodeNowHere")
+    set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "create source files from templates on the command line")
+    set(CPACK_DEBIAN_PACKAGE_DESCRIPTION
+"cnh creates source code files in the current directory. Each file starts with
+a header comment (file name, date, author, description) and, depending on the
+language, a small sample program.")
+    set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)  # Depends: from the binary, needs dpkg-dev
+    set(CPACK_STRIP_FILES ON)
+
+    # Debian policy requires a copyright file and a compressed changelog.
+    set(CNH_DEB_DOCDIR "${CMAKE_INSTALL_DATADIR}/doc/${CPACK_DEBIAN_PACKAGE_NAME}")
+    install(FILES "LICENSE" DESTINATION "${CNH_DEB_DOCDIR}" RENAME copyright)
+    find_program(GZIP_EXECUTABLE gzip)
+    if(GZIP_EXECUTABLE)
+        string(TIMESTAMP CNH_DEB_DATE "%a, %d %b %Y %H:%M:%S +0000" UTC)
+        file(WRITE "${CMAKE_BINARY_DIR}/changelog"
+"${CPACK_DEBIAN_PACKAGE_NAME} (${PROJECT_VERSION}) unstable; urgency=medium
+
+  * Release notes:
+    ${CPACK_DEBIAN_PACKAGE_HOMEPAGE}/releases/tag/v${PROJECT_VERSION}
+
+ -- ${CPACK_DEBIAN_PACKAGE_MAINTAINER}  ${CNH_DEB_DATE}
+")
+        execute_process(COMMAND "${GZIP_EXECUTABLE}" -9nf "${CMAKE_BINARY_DIR}/changelog")
+        install(FILES "${CMAKE_BINARY_DIR}/changelog.gz" DESTINATION "${CNH_DEB_DOCDIR}")
+    endif()
 endif()
 
 # Enable CPack

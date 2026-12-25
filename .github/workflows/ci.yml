@@ -64,6 +64,36 @@ jobs:
             exit 1
           fi
 
+  # Build the .deb as the release workflow does, check it with lintian, then
+  # install, run and remove it in a clean Debian container (CNH-27).
+  deb-package:
+    name: deb-package (lintian + install/remove)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install lintian
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends lintian
+
+      - name: Build the package
+        run: |
+          cmake -S . -B build -DBUILD_TESTING=OFF -DCMAKE_INSTALL_PREFIX=/usr
+          cmake --build build --config Release --parallel
+          cd build
+          cpack
+
+      - name: lintian
+        run: lintian --fail-on error build/cnh-linux-*.deb
+
+      - name: Install, run and remove in a clean container
+        run: |
+          docker run --rm -v "$PWD/build:/pkg:ro" -v "$PWD/tests/package:/check:ro" \
+            debian:stable-slim bash -c '/check/check_deb.sh /pkg/cnh-linux-*.deb'
+
   # clang-tidy and cppcheck on cnh's own code (CNH-35). Any finding fails the
   # job. Ubuntu is pinned, not ubuntu-latest, because it decides the version of
   # both tools: a newer one adds checks and would fail unrelated pull requests.
