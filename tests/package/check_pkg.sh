@@ -6,7 +6,7 @@
 set -euo pipefail
 
 pkg="$1"
-package_id=com.github.alucardthefish.cnh
+package_id=com.github.alucardthefish.cnh.cli
 
 fail() {
     echo "FAIL: $*" >&2

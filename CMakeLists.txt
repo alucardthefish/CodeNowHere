@@ -71,6 +71,10 @@ endif()
 #   FILES_MATCHING PATTERN *.tpl)
 # install(TARGETS cnh
 #   DESTINATION ${CNH_BINARY_DEST})
+if(APPLE)
+  # The .pkg needs its files in a component (see CPACK_COMPONENTS_ALL below).
+  set(CMAKE_INSTALL_DEFAULT_COMPONENT_NAME cli)
+endif()
 install(DIRECTORY "extdata/"
   DESTINATION "${CMAKE_INSTALL_DATADIR}/cnh/cnh"
   FILES_MATCHING PATTERN *.tpl)
@@ -109,6 +113,15 @@ elseif(APPLE)
     set(CPACK_GENERATOR "productbuild")
     set(CPACK_PACKAGING_INSTALL_PREFIX "/usr/local")
     set(CPACK_PRODUCTBUILD_IDENTIFIER "com.github.alucardthefish.cnh")
+    # Without components, CPack does not name the package in the one it builds.
+    set(CPACK_COMPONENTS_ALL cli)
+    # The directory of our CPack.distribution.dist.in, and a value it uses.
+    set(CPACK_MODULE_PATH "${CMAKE_SOURCE_DIR}/packaging/macos")
+    if(CMAKE_OSX_ARCHITECTURES)
+        string(REPLACE ";" "," CPACK_CNH_HOST_ARCHITECTURES "${CMAKE_OSX_ARCHITECTURES}")
+    else()
+        set(CPACK_CNH_HOST_ARCHITECTURES "${CMAKE_SYSTEM_PROCESSOR}")
+    endif()
     # productbuild only accepts a license file with a known extension.
     configure_file("${CMAKE_SOURCE_DIR}/LICENSE" "${CMAKE_BINARY_DIR}/LICENSE.txt" COPYONLY)
     set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_BINARY_DIR}/LICENSE.txt")

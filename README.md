@@ -158,7 +158,7 @@ Get-Content build\install_manifest.txt | Remove-Item -Verbose
 
     ```sh
     sudo rm -r /usr/local/bin/cnh /usr/local/share/cnh
-    sudo pkgutil --forget com.github.alucardthefish.cnh
+    sudo pkgutil --forget com.github.alucardthefish.cnh.cli
     ```
 
 ### The v3.0.0 installers
