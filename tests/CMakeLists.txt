@@ -194,6 +194,16 @@ add_test(
 )
 set_tests_properties(Docs.ReadmeUsageMatchesHelp PROPERTIES TIMEOUT 30)
 
+# The script with which the Windows installer edits PATH (CNH-33).
+if(WIN32)
+    add_test(
+        NAME Installer.EditPathRestoresPath
+        COMMAND powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass
+                -File ${CMAKE_CURRENT_SOURCE_DIR}/package/edit_path_test.ps1
+    )
+    set_tests_properties(Installer.EditPathRestoresPath PROPERTIES TIMEOUT 300)
+endif()
+
 # With CNH_SANITIZE, the end-to-end tests above run cnh with these sanitizer
 # options (CNH-34). A sanitizer report then ends cnh with exit code 86 instead
 # of the default 1, so a test that expects cnh to exit 1 still fails on a

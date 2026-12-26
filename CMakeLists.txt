@@ -71,6 +71,10 @@ endif()
 #   FILES_MATCHING PATTERN *.tpl)
 # install(TARGETS cnh
 #   DESTINATION ${CNH_BINARY_DEST})
+if(APPLE)
+  # The .pkg needs its files in a component (see CPACK_COMPONENTS_ALL below).
+  set(CMAKE_INSTALL_DEFAULT_COMPONENT_NAME cli)
+endif()
 install(DIRECTORY "extdata/"
   DESTINATION "${CMAKE_INSTALL_DATADIR}/cnh/cnh"
   FILES_MATCHING PATTERN *.tpl)
@@ -92,21 +96,35 @@ set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_SOURCE_DIR}/LICENSE")
 # Set platform-specific settings
 if(WIN32)
     set(CPACK_GENERATOR "NSIS")  # Use NSIS for Windows
-    set(CPACK_NSIS_EXTRA_INSTALL_COMMANDS "
-        WriteRegStr HKCU \\\"Environment\\\" \\\"CNH_TEMPLATES\\\" \\\"$INSTDIR\\\\share\\\\cnh\\\\cnh_templates\\\"
-    ")
-    set(CPACK_NSIS_EXTRA_UNINSTALL_COMMANDS "
-        DeleteRegValue HKCU \\\"Environment\\\" \\\"CNH_TEMPLATES\\\"
-    ")
+    # Show the installer page that offers to add cnh to PATH. The scripts in
+    # packaging/windows/ make the change, and undo it on uninstall. No variable is
+    # set for the templates: cnh finds them relative to the executable.
+    set(CPACK_NSIS_MODIFY_PATH ON)
+    set(CPACK_PACKAGE_INSTALL_REGISTRY_KEY "${CPACK_PACKAGE_NAME} ${PROJECT_VERSION}")
+    set(CPACK_NSIS_DEFINES "  !define CNH_UNINSTALL_KEY \\\"Software\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Uninstall\\\\${CPACK_PACKAGE_INSTALL_REGISTRY_KEY}\\\"")
+    # NSIS needs backslashes here; they are escaped for CPackConfig.cmake as well.
+    string(REPLACE "/" "\\\\" CNH_NSIS_DIR "${CMAKE_SOURCE_DIR}/packaging/windows")
+    set(CPACK_NSIS_EXTRA_INSTALL_COMMANDS "  !include \\\"${CNH_NSIS_DIR}\\\\install_path.nsh\\\"")
+    set(CPACK_NSIS_EXTRA_UNINSTALL_COMMANDS "  !include \\\"${CNH_NSIS_DIR}\\\\uninstall_path.nsh\\\"")
     set(CPACK_PACKAGE_FILE_NAME "cnh-windows-${PROJECT_VERSION}")
 elseif(APPLE)
-    set(CPACK_GENERATOR "DragNDrop")  # Use DragNDrop for macOS
-    set(CPACK_POSTFLIGHT_SCRIPT "${CMAKE_BINARY_DIR}/postinstall.sh")
-
-    file(WRITE ${CMAKE_BINARY_DIR}/postinstall.sh
-        "#!/bin/sh\n"
-        "echo 'export CNH_TEMPLATES=\"/Library/Application Support/cnh/cnh_templates\"' >> ~/.bash_profile\n"
-    )
+    # A .pkg installer. /usr/local/bin is on the default PATH of macOS, and cnh
+    # finds its templates relative to the executable, so no script has to run.
+    set(CPACK_GENERATOR "productbuild")
+    set(CPACK_PACKAGING_INSTALL_PREFIX "/usr/local")
+    set(CPACK_PRODUCTBUILD_IDENTIFIER "com.github.alucardthefish.cnh")
+    # Without components, CPack does not name the package in the one it builds.
+    set(CPACK_COMPONENTS_ALL cli)
+    # The directory of our CPack.distribution.dist.in, and a value it uses.
+    set(CPACK_MODULE_PATH "${CMAKE_SOURCE_DIR}/packaging/macos")
+    if(CMAKE_OSX_ARCHITECTURES)
+        string(REPLACE ";" "," CPACK_CNH_HOST_ARCHITECTURES "${CMAKE_OSX_ARCHITECTURES}")
+    else()
+        set(CPACK_CNH_HOST_ARCHITECTURES "${CMAKE_SYSTEM_PROCESSOR}")
+    endif()
+    # productbuild only accepts a license file with a known extension.
+    configure_file("${CMAKE_SOURCE_DIR}/LICENSE" "${CMAKE_BINARY_DIR}/LICENSE.txt" COPYONLY)
+    set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_BINARY_DIR}/LICENSE.txt")
     set(CPACK_PACKAGE_FILE_NAME "cnh-macos-${PROJECT_VERSION}")
 else()
     set(CPACK_GENERATOR "DEB")  # Use DEB for Linux

@@ -94,6 +94,50 @@ jobs:
           docker run --rm -v "$PWD/build:/pkg:ro" -v "$PWD/tests/package:/check:ro" \
             debian:stable-slim bash -c '/check/check_deb.sh /pkg/cnh-linux-*.deb'
 
+  # Build the NSIS installer as the release workflow does, then install it
+  # silently, run cnh with the new PATH and uninstall it (CNH-33).
+  windows-package:
+    name: windows-package (install/uninstall)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install NSIS
+        run: choco install nsis -y --no-progress
+
+      - name: Build the package
+        run: |
+          cmake -S . -B build -DBUILD_TESTING=OFF -DCMAKE_INSTALL_PREFIX=C:/cnh
+          cmake --build build --config Release --parallel
+          cd build
+          cpack
+
+      - name: Install, run and uninstall
+        timeout-minutes: 10
+        run: ./tests/package/check_nsis.ps1 (Get-Item build/cnh-windows-*.exe).FullName
+
+  # The same for the macOS .pkg (CNH-33).
+  macos-package:
+    name: macos-package (install/uninstall)
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build the package
+        run: |
+          cmake -S . -B build -DBUILD_TESTING=OFF -DCMAKE_INSTALL_PREFIX=/usr
+          cmake --build build --config Release --parallel
+          cd build
+          cpack
+
+      - name: Install, run and uninstall
+        timeout-minutes: 10
+        run: tests/package/check_pkg.sh build/cnh-macos-*.pkg
+
   # clang-tidy and cppcheck on cnh's own code (CNH-35). Any finding fails the
   # job. Ubuntu is pinned, not ubuntu-latest, because it decides the version of
   # both tools: a newer one adds checks and would fail unrelated pull requests.
