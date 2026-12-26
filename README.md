@@ -105,6 +105,31 @@ To install somewhere else, for example without administrator rights, pass a pref
 cmake --install build --prefix "$HOME/cnh"
 ```
 
+### Installer packages
+
+`cpack` builds an installer from a finished [build](#build). Releases after v3.0.0 will have these installers too. They set no environment variable for the templates, which cnh finds by itself.
+
+```sh
+cd build
+cpack
+```
+
+**Windows** (`cnh-windows-<version>.exe`; building it needs [NSIS](https://nsis.sourceforge.io/)): on the "Install Options" page, choose to add cnh to the `PATH` for all users or for the current user; the default is not to add it. Then open a new terminal. If v3.0.0 is installed, uninstall it first, because it sets `CNH_TEMPLATES` to its own templates.
+
+To install without any questions, run this in a Command Prompt opened as administrator. It adds cnh to the `PATH` for all users. `/D` is optional; it must come last and takes no quotes, even if the folder has spaces:
+
+```bat
+cnh-windows-<version>.exe /S /D=C:\Tools\Code Now Here
+```
+
+**macOS** (`cnh-macos-<version>.pkg`): the package is not signed, so macOS blocks it when you double-click it. Install it from a terminal:
+
+```sh
+sudo installer -pkg cnh-macos-<version>.pkg -target /
+```
+
+It installs `/usr/local/bin/cnh` and `/usr/local/share/cnh`. `/usr/local/bin` is on the default `PATH` of macOS. If your shell setup removed it, link cnh into a folder that is on your `PATH`, for example `ln -s /usr/local/bin/cnh ~/bin/cnh`; cnh still finds its templates.
+
 ## Uninstall
 
 ### A build from source
@@ -125,6 +150,16 @@ Windows, in a PowerShell opened as administrator:
 ```powershell
 Get-Content build\install_manifest.txt | Remove-Item -Verbose
 ```
+
+### Installer packages
+
+* Windows: use Settings > Apps, or run `Uninstall.exe` in the installation folder (`Uninstall.exe /S` asks nothing). It also removes the `PATH` entry that the installer added, and leaves the rest of `PATH` as it is.
+* macOS:
+
+    ```sh
+    sudo rm -r /usr/local/bin/cnh /usr/local/share/cnh
+    sudo pkgutil --forget com.github.alucardthefish.cnh
+    ```
 
 ### The v3.0.0 installers
 
