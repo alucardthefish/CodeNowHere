@@ -36,7 +36,6 @@ string describeErrno() {
 
 } // namespace
 
-
 fstream ICommandBehavior::startUsingFile() {
     fstream file(fileName, ios::in | ios::out | ios::app);
     return file;
@@ -61,23 +60,20 @@ void ICommandBehavior::CreateProlog() {
 
 void ICommandBehavior::CreateCommentHeader(int headerLength = 110) {
     fstream file = startUsingFile();
-    if (!file.is_open())
-    {
+    if (!file.is_open()) {
         cerr << "cnh: " << fileName << ": cannot open the file\n";
-    } else
-    {
+    } else {
         RegisterDateOfCreation();
         file << comment << " " << nTimesThisString("*", headerLength) << " " << commentClosureOpt << '\n';
         file << comment << includeHeaderAttribute("File:", fileName, headerLength) << " " << commentClosureOpt << '\n';
         file << comment << includeHeaderAttribute("Author:", author, headerLength) << " " << commentClosureOpt << '\n';
         file << comment << includeHeaderAttribute("Created:", dateOfCreation, headerLength) << " " << commentClosureOpt << '\n';
-        if (hasCopyRight)
-        {
+        if (hasCopyRight) {
             string text = std::to_string(year);
             text += " " + author + ". All rights reserved. ";
             file << comment << includeHeaderAttribute("Copyright (c)", text, headerLength) << " " << commentClosureOpt << '\n';
         }
-        file << comment << includeHeaderAttribute("Description:", description, headerLength)  << " " << commentClosureOpt << '\n';
+        file << comment << includeHeaderAttribute("Description:", description, headerLength) << " " << commentClosureOpt << '\n';
         file << comment << " " << nTimesThisString("*", headerLength) << " " << commentClosureOpt << '\n';
     }
     file.close();
@@ -99,7 +95,7 @@ void ICommandBehavior::CreateMainTemplate() {
 
             file << "\n\n";
 
-            while(templateFile) {
+            while (templateFile) {
 
                 string line = "";
                 std::getline(templateFile, line);
@@ -111,11 +107,11 @@ void ICommandBehavior::CreateMainTemplate() {
                     file << line << '\n';
                 }
 
-                if(!templateFile) {
+                if (!templateFile) {
                     break;
                 }
             }
-        } catch(const ifstream::failure& e) {
+        } catch (const ifstream::failure& e) {
             cerr << "cnh: there was a problem with the extension provider: " << e.what() << '\n';
         }
         // RAII: Let ifstream destructor handle file closing automatically
@@ -133,12 +129,11 @@ void ICommandBehavior::WriteCodeNow() {
     CreateMainTemplate();
 }
 
-void ICommandBehavior::WriteFile(bool unknownFile)
-{
+void ICommandBehavior::WriteFile(bool unknownFile) {
     RegisterDateOfCreation();
     loadArgsToCNHEngine();
     auto templates = engine.FindTemplates(fileName);
-    if (unknownFile){
+    if (unknownFile) {
         templates = engine.FindTemplates("filename.unknown_ext_type");
     }
 
@@ -165,13 +160,12 @@ void ICommandBehavior::WriteFile(bool unknownFile)
     if (file.fail()) {
         const string reason = describeErrno();
         std::error_code ignored;
-        std::filesystem::remove(fileName, ignored);  // do not leave a partial file behind
+        std::filesystem::remove(fileName, ignored); // do not leave a partial file behind
         throw std::runtime_error("write failed" + reason);
     }
 }
 
-bool ICommandBehavior::ConfirmOverwrite()
-{
+bool ICommandBehavior::ConfirmOverwrite() {
     std::error_code ec;
     if (!std::filesystem::exists(fileName, ec)) {
         return true;
@@ -185,7 +179,7 @@ bool ICommandBehavior::ConfirmOverwrite()
         cerr << "Do you want to continue [y/N]: ";
         const std::optional<bool> answer = Helper::questionReceptor("n");
         if (!answer) {
-            cerr << '\n';    // input ended: no
+            cerr << '\n'; // input ended: no
         }
         if (answer.value_or(false)) {
             return true;
@@ -195,13 +189,11 @@ bool ICommandBehavior::ConfirmOverwrite()
     return false;
 }
 
-void ICommandBehavior::ReportSkipped() const
-{
+void ICommandBehavior::ReportSkipped() const {
     cerr << "cnh: skipped " << fileName << " (exists)\n";
 }
 
-void ICommandBehavior::AskCommentMarkers()
-{
+void ICommandBehavior::AskCommentMarkers() {
     if (noPrompt || !Helper::RequireHeaderAssistance(fileName, comment, commentClosureOpt)) {
         // No header wanted (or nobody to ask): the file is written without comment markers.
         comment.clear();
@@ -209,8 +201,7 @@ void ICommandBehavior::AskCommentMarkers()
     }
 }
 
-bool ICommandBehavior::CreateOneFile(bool askHeader)
-{
+bool ICommandBehavior::CreateOneFile(bool askHeader) {
     try {
         bool isUnknownFile = !engine.IsFileExtensionTypeSupported(fileName);
         if (isUnknownFile && askHeader) {
@@ -225,11 +216,10 @@ bool ICommandBehavior::CreateOneFile(bool askHeader)
     return true;
 }
 
-void ICommandBehavior::loadArgsToCNHEngine()
-{
+void ICommandBehavior::loadArgsToCNHEngine() {
     RegisterDateOfCreation();
     engine.ClearData();
-    //engine.LoadDataFile("data.json");  // TODO check if we can add config in json to play with the engine
+    // engine.LoadDataFile("data.json");  // TODO check if we can add config in json to play with the engine
     engine.LoadDataValue("cnh_date", dateOfCreation);
     engine.LoadDataValue("cnh_file", fileName);
     engine.LoadDataValue("cnh_name", author);
@@ -248,7 +238,7 @@ void ICommandBehavior::loadArgsToCNHEngine()
 
 void ICommandBehavior::RegisterDateOfCreation() {
     std::time_t now = std::time(nullptr);
-    std::tm *ltm = std::localtime(&now);
+    std::tm* ltm = std::localtime(&now);
 
     // Safe date formatting using std::put_time
     std::ostringstream oss;
@@ -259,10 +249,9 @@ void ICommandBehavior::RegisterDateOfCreation() {
     year = 1900 + ltm->tm_year;
 }
 
-
 string ICommandBehavior::getLang(const string& filePath) {
     // Getting the extension of the file
-	string ext = "." + Helper::getExtension(filePath);
+    string ext = "." + Helper::getExtension(filePath);
     ifstream file;
     string fileOfLanguages = Helper::getDataPath() + "lang.dat";
     string language = "";
@@ -270,36 +259,36 @@ string ICommandBehavior::getLang(const string& filePath) {
     try {
         file.open(fileOfLanguages);
 
-        while(file) {
+        while (file) {
             string extRead;
-			string commentRead;
-			bool found = false;
+            string commentRead;
+            bool found = false;
 
-			string extensions;
-			std::getline(file, extensions, ':');
-			stringstream extStreams(extensions);
+            string extensions;
+            std::getline(file, extensions, ':');
+            stringstream extStreams(extensions);
 
-			file >> commentRead;
-			file.get();
+            file >> commentRead;
+            file.get();
 
-			while(std::getline(extStreams, extRead, ' ')) {
+            while (std::getline(extStreams, extRead, ' ')) {
                 if (extRead == ext) {
-					found = true;
-					language = commentRead;
-					break;
-				}
-			}
+                    found = true;
+                    language = commentRead;
+                    break;
+                }
+            }
 
-            if(!file || found) {
+            if (!file || found) {
                 break;
             }
         }
-    } catch(const ifstream::failure& e) {
+    } catch (const ifstream::failure& e) {
         cerr << "cnh: there was a problem with the extension provider: " << e.what() << '\n';
     }
 
     file.close();
-	return language;
+    return language;
 }
 
 void ICommandBehavior::blowCommentByExtensions(const string& ext) {
@@ -307,24 +296,24 @@ void ICommandBehavior::blowCommentByExtensions(const string& ext) {
     // Parsing the extensions with their corresponding in-line comment syntax
     ifstream file;
 
-    string fileOfCommentsByExtension =  Helper::getDataPath() + "InlineComments.txt";
+    string fileOfCommentsByExtension = Helper::getDataPath() + "InlineComments.txt";
 
     try {
         file.open(fileOfCommentsByExtension);
         bool extWasFound = false;
-        while(file && !extWasFound) {
+        while (file && !extWasFound) {
             string extRead;
-			string commentRead;
+            string commentRead;
             string commentOptRead;
 
-			string extensions;
-			std::getline(file, extensions, ':');
-			stringstream extStreams(extensions);
+            string extensions;
+            std::getline(file, extensions, ':');
+            stringstream extStreams(extensions);
 
-			file >> commentRead >> commentOptRead;
-			file.get();
+            file >> commentRead >> commentOptRead;
+            file.get();
 
-			while(std::getline(extStreams, extRead, ' ')) {
+            while (std::getline(extStreams, extRead, ' ')) {
 
                 if (ext == extRead) {
                     comment = commentRead;
@@ -335,26 +324,26 @@ void ICommandBehavior::blowCommentByExtensions(const string& ext) {
                     extWasFound = true;
                     break;
                 }
-			}
+            }
 
-            if(!file) {
+            if (!file) {
                 break;
             }
         }
-    } catch(const ifstream::failure& e) {
+    } catch (const ifstream::failure& e) {
         cerr << "cnh: there was a problem with the extension provider: " << e.what() << '\n';
     }
 
     file.close();
 }
 
-
 void ICommandBehavior::feed(const cnh::arguments& args) {
     fileName = args.fileName;
     char const* user = std::getenv("USER");
     char const* username = std::getenv("USERNAME");
     // Modernized: Use nullptr instead of NULL (C++11 standard)
-    string myUser = user != nullptr ? string(user) : username != nullptr ? string(username) : string();
+    string myUser = user != nullptr ? string(user) : username != nullptr ? string(username)
+                                                                         : string();
     myUser = !myUser.empty() ? myUser : "Unknown User";
     author = !args.author.empty() ? args.author : myUser;
     description = args.description;
@@ -373,7 +362,7 @@ void ICommandBehavior::feed(const cnh::arguments& args) {
     noPrompt = args.noPrompt;
 }
 
-std::string ICommandBehavior::nTimesThisString (const std::string& text, int times) {
+std::string ICommandBehavior::nTimesThisString(const std::string& text, int times) {
     // Ensure times is non-negative to prevent undefined behavior
     if (times < 0) {
         return "";
@@ -385,8 +374,7 @@ std::string ICommandBehavior::nTimesThisString (const std::string& text, int tim
     return tmp;
 }
 
-std::string ICommandBehavior::includeHeaderAttribute(const std::string& title, const std::string& text, int size)
-{
+std::string ICommandBehavior::includeHeaderAttribute(const std::string& title, const std::string& text, int size) {
     // Validate size parameter
     if (size <= 0) {
         return title;
@@ -401,7 +389,7 @@ std::string ICommandBehavior::includeHeaderAttribute(const std::string& title, c
     std::string chain = " " + title + " ";
     std::string space = " ";
     size_t tmpSize = title.size() + 2;
-    //int tmpSize = chain.size();
+    // int tmpSize = chain.size();
     size_t newLineTmpSize = static_cast<size_t>(size) + comment.size();
 
     // Read and process each word.
@@ -411,20 +399,18 @@ std::string ICommandBehavior::includeHeaderAttribute(const std::string& title, c
             chain += word + space;
         } else {
             size_t lineLength = tmpSize - getStringLength(word) - 1;
-            size_t numSpaces = (lineLength < static_cast<size_t>(size)) ? 
-                                (static_cast<size_t>(size) - lineLength) : 0;
+            size_t numSpaces = (lineLength < static_cast<size_t>(size)) ? (static_cast<size_t>(size) - lineLength) : 0;
 
             chain += nTimesThisString(space, static_cast<int>(numSpaces));
             chain += "  " + commentClosureOpt + "\n";
-            std::string newLine = comment + nTimesThisString(space, static_cast<int>(title.size()+1)) + word + " ";
+            std::string newLine = comment + nTimesThisString(space, static_cast<int>(title.size() + 1)) + word + " ";
             tmpSize = newLine.size();
             chain += newLine;
             size = static_cast<int>(newLineTmpSize);
         }
     }
     // Safe cast with bounds checking
-    int spacing = (tmpSize < static_cast<size_t>(size)) ? 
-                  (size - static_cast<int>(tmpSize) + 1) : 1;
+    int spacing = (tmpSize < static_cast<size_t>(size)) ? (size - static_cast<int>(tmpSize) + 1) : 1;
     chain += nTimesThisString(space, spacing);
     return chain;
 }

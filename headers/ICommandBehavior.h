@@ -18,9 +18,8 @@
 #include "Helper.h"
 #include "cnhengine.h"
 
-class ICommandBehavior
-{
-    public:
+class ICommandBehavior {
+public:
     std::string fileName;
     std::string comment;
     std::string commentClosureOpt;
@@ -34,8 +33,8 @@ class ICommandBehavior
     std::vector<std::string> fileNames;
     std::string bunchExt;
     int numOfFiles = 0;
-    bool force = false;     // replace existing files without asking
-    bool noPrompt = false;  // never read stdin
+    bool force = false;    // replace existing files without asking
+    bool noPrompt = false; // never read stdin
     CnhEngine engine;
 
     std::fstream startUsingFile();
@@ -70,14 +69,13 @@ class ICommandBehavior
     std::string getLang(const std::string& filePath);
     void blowCommentByExtensions(const std::string& ext);
     void feed(const cnh::arguments& args);
-    std::string nTimesThisString (const std::string& text, int times);
+    std::string nTimesThisString(const std::string& text, int times);
     std::string includeHeaderAttribute(const std::string& title, const std::string& text, int size);
     bool isSpecialChar(char);
     size_t getStringLength(const std::string&);
     // Returns the process exit code: one of the cnh::EXIT_ constants.
     virtual int CreateCode() = 0;
-    virtual ~ICommandBehavior() {};
+    virtual ~ICommandBehavior(){};
 };
-
 
 #endif

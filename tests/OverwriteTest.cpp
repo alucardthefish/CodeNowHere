@@ -51,7 +51,7 @@ protected:
         const auto* info = ::testing::UnitTest::GetInstance()->current_test_info();
         work_ = fs::temp_directory_path() / (std::string("cnh_overwrite_") + info->name());
         std::error_code ec;
-        makeWritable();     // left read-only by an interrupted run
+        makeWritable(); // left read-only by an interrupted run
         fs::remove_all(work_, ec);
         fs::create_directories(work_);
         previousCwd_ = fs::current_path();
@@ -158,7 +158,7 @@ TEST_F(OverwriteTest, TheseAsksForEveryExistingFile) {
     ManyFileBehavior behavior;
     EXPECT_EQ(0, run(behavior, cnh::initForOptionThese({"a.py", "b.py"}, "Joe", false), "y\n"));
     EXPECT_FALSE(contains(readFile("a.py"), "old"));
-    EXPECT_EQ(kOld, readFile("b.py"));     // the input ended: no
+    EXPECT_EQ(kOld, readFile("b.py")); // the input ended: no
     EXPECT_TRUE(contains(out_, "Output: 1/2 files were created")) << out_;
 }
 
@@ -174,7 +174,7 @@ TEST_F(OverwriteTest, BunchKeepsExistingFilesWithoutAsking) {
 
 // ------------------------------------------------ --force and --no-prompt (CNH-30)
 
-const std::string kUnread = "y\n#\nn\n";    // answers that must stay unread
+const std::string kUnread = "y\n#\nn\n"; // answers that must stay unread
 
 TEST_F(OverwriteTest, ForceReplacesInEveryModeWithoutAsking) {
     writeFile("File1.py", kOld);

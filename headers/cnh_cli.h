@@ -18,20 +18,20 @@
 
 namespace cnh {
 
-    // Thrown when the command line is well formed but a value is not acceptable
-    // (an empty --crs, a <numfiles> that is not a non-negative whole number).
-    // main reports it and stops the run before anything is written.
-    struct usage_error : std::invalid_argument {
-        using std::invalid_argument::invalid_argument;
-    };
+// Thrown when the command line is well formed but a value is not acceptable
+// (an empty --crs, a <numfiles> that is not a non-negative whole number).
+// main reports it and stops the run before anything is written.
+struct usage_error : std::invalid_argument {
+    using std::invalid_argument::invalid_argument;
+};
 
-    extern const char USAGE[];
-    extern const char VERSION[];
+extern const char USAGE[];
+extern const char VERSION[];
 
-    // Validates the values docopt parsed from the command line and builds the
-    // arguments structure. Throws cnh::usage_error on an invalid value.
-    arguments parseArguments(const std::map<std::string, docopt::value>& args);
+// Validates the values docopt parsed from the command line and builds the
+// arguments structure. Throws cnh::usage_error on an invalid value.
+arguments parseArguments(const std::map<std::string, docopt::value>& args);
 
-} // cnh namespace
+} // namespace cnh
 
 #endif

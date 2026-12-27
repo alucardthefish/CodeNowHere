@@ -19,7 +19,7 @@ int ManyFileBehavior::CreateCode() {
     int numFilesCreated = 0;
     bool anyFailed = false;
     bool anyInvalidName = false;
-    for(auto const& mFileName : fileNames) {
+    for (auto const& mFileName : fileNames) {
 
         fileName = mFileName;
         // The comment markers are asked for per file: forget those of the previous one
@@ -34,7 +34,7 @@ int ManyFileBehavior::CreateCode() {
         }
 
         if (!ConfirmOverwrite()) {
-            continue;   // skipped: not created, but nothing failed
+            continue; // skipped: not created, but nothing failed
         }
 
         // Only a file that was really written is counted
@@ -43,12 +43,10 @@ int ManyFileBehavior::CreateCode() {
         } else {
             anyFailed = true;
         }
-    }//end for
+    } // end for
     cout << "Output: " << numFilesCreated << "/" << numFiles << " files were created\n";
     if (anyInvalidName) {
-        return cnh::EXIT_USAGE;     // even if another file failed: the command line has to be fixed
+        return cnh::EXIT_USAGE; // even if another file failed: the command line has to be fixed
     }
     return anyFailed ? cnh::EXIT_FAILED : cnh::EXIT_OK;
 }
-
-

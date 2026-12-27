@@ -34,18 +34,18 @@ struct PaddingCase {
 
 const PaddingCase kCases[] = {
     // name             text      width  rpad      lpad      center
-    {"ShorterEvenPad",  "ab",     6,     "ab    ", "    ab", "  ab  "},
-    {"ShorterOddPad",   "ab",     5,     "ab   ",  "   ab",  " ab  "},
-    {"ShorterByOne",    "ab",     3,     "ab ",    " ab",    "ab "},
-    {"Equal",           "abcd",   4,     "abcd",   "abcd",   "abcd"},
-    {"LongerByOne",     "abcde",  4,     "abcde",  "abcde",  "abcde"},
-    {"LongerByMany",    "abcdef", 1,     "abcdef", "abcdef", "abcdef"},
-    {"EmptyEvenPad",    "",       4,     "    ",   "    ",   "    "},
-    {"EmptyOddPad",     "",       3,     "   ",    "   ",    "   "},
-    {"EmptyWidthZero",  "",       0,     "",       "",       ""},
-    {"EmptyNegative",   "",       -1,    "",       "",       ""},
-    {"WidthZero",       "ab",     0,     "ab",     "ab",     "ab"},
-    {"NegativeWidth",   "ab",     -5,    "ab",     "ab",     "ab"},
+    {"ShorterEvenPad", "ab", 6, "ab    ", "    ab", "  ab  "},
+    {"ShorterOddPad", "ab", 5, "ab   ", "   ab", " ab  "},
+    {"ShorterByOne", "ab", 3, "ab ", " ab", "ab "},
+    {"Equal", "abcd", 4, "abcd", "abcd", "abcd"},
+    {"LongerByOne", "abcde", 4, "abcde", "abcde", "abcde"},
+    {"LongerByMany", "abcdef", 1, "abcdef", "abcdef", "abcdef"},
+    {"EmptyEvenPad", "", 4, "    ", "    ", "    "},
+    {"EmptyOddPad", "", 3, "   ", "   ", "   "},
+    {"EmptyWidthZero", "", 0, "", "", ""},
+    {"EmptyNegative", "", -1, "", "", ""},
+    {"WidthZero", "ab", 0, "ab", "ab", "ab"},
+    {"NegativeWidth", "ab", -5, "ab", "ab", "ab"},
 };
 
 class PaddingHelpers : public ::testing::TestWithParam<PaddingCase> {

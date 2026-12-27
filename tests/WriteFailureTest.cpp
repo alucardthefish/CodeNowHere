@@ -52,7 +52,7 @@ const char kBlankTemplate[] = "!!cnh {\"suffix\":\"blank\"}\n\n  \n{% if false %
 
 void setEnv(const char* name, const std::optional<std::string>& value) {
 #ifdef _WIN32
-    _putenv_s(name, value ? value->c_str() : "");   // "" removes the variable
+    _putenv_s(name, value ? value->c_str() : ""); // "" removes the variable
 #else
     if (value) {
         setenv(name, value->c_str(), 1);
@@ -221,11 +221,11 @@ TEST_F(WriteFailureTest, WriteFileReplacesExistingContent) {
 // end with "\r\n" on Windows and "\n" elsewhere, whatever the template uses (CNH-23).
 TEST_F(WriteFailureTest, WriteFileEndsWithExactlyOneNewline) {
     const std::vector<std::pair<std::string, std::string>> cases = {
-        {"ok.py", "File: ok.py\nAuthor: Joe\n"},      // template ends with one newline
-        {"x.trl", "File: x.trl\n"},                   // template ends with blank lines
-        {"x.noeol", "File: x.noeol\n"},               // template has no final newline
-        {"x.crlf", "File: x.crlf\nAuthor: Joe\n"},    // template has CRLF line endings
-        {"x.crlf2", "File: x.crlf2\nAuthor: Joe\n"},  // template has "\r\r\n" line endings
+        {"ok.py", "File: ok.py\nAuthor: Joe\n"},     // template ends with one newline
+        {"x.trl", "File: x.trl\n"},                  // template ends with blank lines
+        {"x.noeol", "File: x.noeol\n"},              // template has no final newline
+        {"x.crlf", "File: x.crlf\nAuthor: Joe\n"},   // template has CRLF line endings
+        {"x.crlf2", "File: x.crlf2\nAuthor: Joe\n"}, // template has "\r\r\n" line endings
     };
     for (const auto& [fileName, expected] : cases) {
         SCOPED_TRACE(fileName);
@@ -340,7 +340,12 @@ TEST_F(WriteFailureTest, BunchAcceptsAnExtensionWithPlus) {
 // No command writes outside the current directory (CNH-26).
 TEST_F(WriteFailureTest, PathsAreRejectedInEveryMode) {
     const std::vector<std::string> paths = {
-        "../x.py", "a/../../x.py", "/tmp/x.py", "C:\\x.py", "..\\x.py", "src/foo.cpp",
+        "../x.py",
+        "a/../../x.py",
+        "/tmp/x.py",
+        "C:\\x.py",
+        "..\\x.py",
+        "src/foo.cpp",
     };
     for (const auto& path : paths) {
         SCOPED_TRACE(path);

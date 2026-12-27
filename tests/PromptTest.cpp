@@ -89,8 +89,8 @@ TEST(PromptQuestionReceptor, ReadsOneAnswerPerCall) {
     std::istringstream in("y\nno\n\n");
     EXPECT_EQ(std::optional<bool>(true), Helper::questionReceptor("n", in));
     EXPECT_EQ(std::optional<bool>(false), Helper::questionReceptor("y", in));
-    EXPECT_EQ(std::optional<bool>(true), Helper::questionReceptor("y", in));  // empty line: default
-    EXPECT_EQ(std::nullopt, Helper::questionReceptor("y", in));               // input ended
+    EXPECT_EQ(std::optional<bool>(true), Helper::questionReceptor("y", in)); // empty line: default
+    EXPECT_EQ(std::nullopt, Helper::questionReceptor("y", in));              // input ended
 }
 
 TEST(PromptQuestionReceptor, EofIsNotTheDefault) {
