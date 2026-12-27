@@ -661,6 +661,22 @@ cppcheck --enable=warning,style,performance,portability --std=c++20 --error-exit
 * The clang-tidy checks are listed in [.clang-tidy](.clang-tidy). clang-tidy needs the `compile_commands.json` that the configure step writes; nothing has to be built.
 * Fix a finding rather than suppress it. If it is a false positive, suppress that check on that line only, and say why: `// NOLINTNEXTLINE(check-name): reason` for clang-tidy, `// cppcheck-suppress checkId ; reason` for cppcheck.
 
+## Code formatting (clang-format)
+
+First-party C++ code (`Main.cpp`, `src/`, `headers/` and `tests/`) is formatted with [clang-format](https://clang.llvm.org/docs/ClangFormat.html), configured in [.clang-format](.clang-format). The `format` job of the [CI workflow](.github/workflows/ci.yml) fails if a file is not formatted. Vendored code (`third_party/`) and golden files are left as they are.
+
+CI uses clang-format 18, the version packaged for Ubuntu 24.04. Other versions may format differently; `pip install clang-format==18.1.3` installs this one on any system. To format the code, run in the project folder, in Bash (Git Bash on Windows):
+
+```bash
+git ls-files -z ':(glob)Main.cpp' ':(glob)src/*.cpp' ':(glob)headers/*.h' ':(glob)tests/*.cpp' ':(glob)tests/*.h' | xargs -0 clang-format -i
+```
+
+The commit that reformatted the whole code is listed in [.git-blame-ignore-revs](.git-blame-ignore-revs). To make `git blame` skip it, run once in your clone:
+
+```bash
+git config blame.ignoreRevsFile .git-blame-ignore-revs
+```
+
 # Contribution
 
 Please read our [Contributing guidelines](./.github/CONTRIBUTING.md), and [Code of Conduct](CODE_OF_CONDUCT.md).

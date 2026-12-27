@@ -138,6 +138,30 @@ jobs:
         timeout-minutes: 10
         run: tests/package/check_pkg.sh build/cnh-macos-*.pkg
 
+  # clang-format on cnh's own code (CNH-36): fails if a file is not formatted as
+  # .clang-format says. All files are checked, not only the changed ones: it takes
+  # a second and also covers a change to .clang-format. third_party/ and the golden
+  # files are not matched. Ubuntu is pinned because it decides the version of
+  # clang-format, and versions format differently.
+  format:
+    name: format (clang-format)
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install clang-format
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang-format
+          clang-format --version
+
+      - name: clang-format
+        run: |
+          git ls-files -z ':(glob)Main.cpp' ':(glob)src/*.cpp' ':(glob)headers/*.h' ':(glob)tests/*.cpp' ':(glob)tests/*.h' \
+            | xargs -0 clang-format --dry-run --Werror
+
   # clang-tidy and cppcheck on cnh's own code (CNH-35). Any finding fails the
   # job. Ubuntu is pinned, not ubuntu-latest, because it decides the version of
   # both tools: a newer one adds checks and would fail unrelated pull requests.
