@@ -45,7 +45,7 @@ const std::string kNoHeader = "n\n";
 
 void setEnv(const char* name, const std::optional<std::string>& value) {
 #ifdef _WIN32
-    _putenv_s(name, value ? value->c_str() : "");   // "" removes the variable
+    _putenv_s(name, value ? value->c_str() : ""); // "" removes the variable
 #else
     if (value) {
         setenv(name, value->c_str(), 1);
@@ -171,10 +171,10 @@ TEST_F(StaleDataTest, CopyrightLineIsInEveryFile) {
             EXPECT_NE(std::string::npos, content.find(" " + holder + ". All rights reserved.")) << content;
         }
     };
-    expectInEveryFile(these(files, kInlineMarker, true), "Joe");                 // --cr
-    expectInEveryFile(these(files, kInlineMarker, false, "ACME"), "ACME");       // --crs
+    expectInEveryFile(these(files, kInlineMarker, true), "Joe");           // --cr
+    expectInEveryFile(these(files, kInlineMarker, false, "ACME"), "ACME"); // --crs
     setEnv("CNH_COPYRIGHT", "Env Corp");
-    expectInEveryFile(these(files, kInlineMarker, true), "Env Corp");            // --cr and CNH_COPYRIGHT
+    expectInEveryFile(these(files, kInlineMarker, true), "Env Corp"); // --cr and CNH_COPYRIGHT
 }
 
 // bunchof asks once for the whole bunch: there the markers do belong to every file.

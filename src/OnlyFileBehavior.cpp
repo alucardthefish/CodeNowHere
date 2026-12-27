@@ -20,9 +20,8 @@ int OnlyFileBehavior::CreateCode() {
     }
 
     if (!ConfirmOverwrite()) {
-        return cnh::EXIT_OK;   // skipped: nothing failed
+        return cnh::EXIT_OK; // skipped: nothing failed
     }
 
     return CreateOneFile() ? cnh::EXIT_OK : cnh::EXIT_FAILED;
 }
-

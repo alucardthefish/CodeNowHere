@@ -9,12 +9,12 @@
 
 // Every error ends up here: main is the only place that decides the exit code.
 // Nothing below it calls exit(), so the boundary sees every failure.
-int main(int argc, char * argv[]) {
+int main(int argc, char* argv[]) {
     try {
         std::map<std::string, docopt::value> args;
         try {
             // docopt_parse instead of docopt::docopt, which calls exit() itself
-            args = docopt::docopt_parse(cnh::USAGE, { argv + 1, argv + argc }, true, true);
+            args = docopt::docopt_parse(cnh::USAGE, {argv + 1, argv + argc}, true, true);
         } catch (const docopt::DocoptExitHelp&) {
             std::cout << cnh::USAGE << '\n';
             return cnh::EXIT_OK;
@@ -22,7 +22,8 @@ int main(int argc, char * argv[]) {
             std::cout << cnh::VERSION << '\n';
             return cnh::EXIT_OK;
         } catch (const docopt::DocoptArgumentError& e) {
-            std::cerr << "cnh: " << e.what() << '\n' << cnh::USAGE << '\n';
+            std::cerr << "cnh: " << e.what() << '\n'
+                      << cnh::USAGE << '\n';
             return cnh::EXIT_USAGE;
         }
 

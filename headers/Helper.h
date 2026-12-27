@@ -15,10 +15,10 @@
 #include <vector>
 
 class Helper {
-    private:
-    Helper();   //Disallow creating an instance
+private:
+    Helper(); // Disallow creating an instance
 
-    public:
+public:
     // Outcome of looking up a resource directory: the directory found (empty when
     // none exists) and a description of every location that was rejected, in order.
     struct ResourceDirLookup {
@@ -39,7 +39,7 @@ class Helper {
                                                const std::vector<std::filesystem::path>& candidates);
     // Error message for a failed lookup, listing every location tried.
     static std::string describeLookupFailure(const std::string& what, const std::string& envName,
-                                        const ResourceDirLookup& lookup);
+                                             const ResourceDirLookup& lookup);
 
     // UTF-8 text of a path, for messages. Never throws, unlike path::string() on
     // Windows for characters outside the active code page.
@@ -90,7 +90,7 @@ class Helper {
     // sets both outputs (finalCommentChar is "" when there is no closing syntax)
     // when a header is wanted. Returns false, leaving the outputs untouched, when
     // the answer is no or the input ends at any of the prompts.
-    static bool RequireHeaderAssistance(const std::string& fileName, std::string &initCommentChar, std::string &finalCommentChar,
+    static bool RequireHeaderAssistance(const std::string& fileName, std::string& initCommentChar, std::string& finalCommentChar,
                                         std::istream& in = std::cin, std::ostream& out = std::cerr);
 };
 

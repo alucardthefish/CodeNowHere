@@ -16,9 +16,8 @@
 
 #include "gtest/gtest.h"
 
-class TestBehavior : public ICommandBehavior
-{
-    public:
+class TestBehavior : public ICommandBehavior {
+public:
     TestBehavior() {}
     int CreateCode() {
         std::cout << "In TestBehavior CreateCode" << std::endl;
@@ -31,7 +30,6 @@ namespace {
 using ::testing::TestWithParam;
 using ::testing::Values;
 
-
 typedef ICommandBehavior* CreateICommandBehaviorFunc();
 
 ICommandBehavior* CreateOnlyFile() {
@@ -43,18 +41,17 @@ ICommandBehavior* CreateTestBehavior() {
 }
 
 class ICommandBehaviorTest : public TestWithParam<CreateICommandBehaviorFunc*> {
-    public:
-        ~ICommandBehaviorTest() override { delete behavior_; }
-        void SetUp() override { behavior_ = (*GetParam())(); }
-        void TearDown() override {
-            delete behavior_;
-            behavior_ = nullptr;
-        }
+public:
+    ~ICommandBehaviorTest() override { delete behavior_; }
+    void SetUp() override { behavior_ = (*GetParam())(); }
+    void TearDown() override {
+        delete behavior_;
+        behavior_ = nullptr;
+    }
 
-    protected:
-        ICommandBehavior* behavior_;
+protected:
+    ICommandBehavior* behavior_;
 };
-
 
 TEST_P(ICommandBehaviorTest, ReturnsNameOfLanguage) {
     EXPECT_EQ("java", behavior_->getLang("file.java"));
@@ -62,7 +59,6 @@ TEST_P(ICommandBehaviorTest, ReturnsNameOfLanguage) {
     EXPECT_EQ("python", behavior_->getLang("file.py"));
     EXPECT_EQ("picat", behavior_->getLang("file.pi"));
 }
-
 
 TEST_P(ICommandBehaviorTest, ReturnsTrueIfUnknowFileNameExtension) {
     EXPECT_TRUE(behavior_->getLang("file.javancer").empty());
@@ -149,7 +145,7 @@ TEST_P(ICommandBehaviorTest, LoadArgsToCNHEngine) {
 // Creates a unique, empty directory under the system temp directory and removes it
 // (with everything in it) on destruction, so tests never write into the CWD.
 class TempDir {
-    public:
+public:
     TempDir() {
         const ::testing::TestInfo* info = ::testing::UnitTest::GetInstance()->current_test_info();
         std::string name = std::string("cnh_test_") + info->test_suite_name() + "_" + info->name();
@@ -168,7 +164,7 @@ class TempDir {
     TempDir& operator=(const TempDir&) = delete;
     const std::filesystem::path& path() const { return path_; }
 
-    private:
+private:
     std::filesystem::path path_;
 };
 
@@ -332,5 +328,4 @@ TEST(CopyrightLineTest, SanitizesLineBreaksAndWhitespace) {
 
 INSTANTIATE_TEST_SUITE_P(CommandBehavior, ICommandBehaviorTest, Values(&CreateOnlyFile, &CreateTestBehavior));
 
-
-} //namespace
+} // namespace

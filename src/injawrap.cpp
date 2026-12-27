@@ -52,8 +52,7 @@ void InjaWrap::SetValue(string_view name, const string& value) {
     _data[name] = value;
 }
 
-string InjaWrap::GetValue(string_view name)
-{
+string InjaWrap::GetValue(string_view name) {
     return _data[name];
 }
 string InjaWrap::RenderFile(const string& file) {

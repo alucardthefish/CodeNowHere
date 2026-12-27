@@ -312,7 +312,7 @@ TEST(ValidateFileName, RejectsPathsAndEmptyNames) {
         {"src/foo.cpp", false},
         {"../x.h++", false},
         {"a.py\n", false},
-        {"../x\na.py", false},  // each line is checked, not only the last one
+        {"../x\na.py", false}, // each line is checked, not only the last one
         {"a/b.py", false},
         {"a\\b.py", false},
         {"/abs.py", false},

@@ -25,7 +25,7 @@ vector<string> readTemplateSuffixes(const fs::path& file) {
     if (!std::getline(in, header)) {
         throw std::runtime_error("the file is empty or cannot be read");
     }
-    while (!header.empty() && header.back() == '\r') {    // CRLF file on Linux or macOS
+    while (!header.empty() && header.back() == '\r') { // CRLF file on Linux or macOS
         header.pop_back();
     }
     if (!header.starts_with(marker)) {
@@ -42,12 +42,11 @@ vector<string> readTemplateSuffixes(const fs::path& file) {
     }
 
     vector<string> suffixes;
-    if (parsed.contains("suffix")) {    // false when parsed is not an object
+    if (parsed.contains("suffix")) { // false when parsed is not an object
         const json& suffix = parsed["suffix"];
         if (suffix.is_string()) {
             suffixes.push_back(suffix.get<string>());
-        }
-        else if (suffix.is_array()) {
+        } else if (suffix.is_array()) {
             for (const auto& item : suffix) {
                 if (item.is_string()) {
                     suffixes.push_back(item.get<string>());
@@ -75,20 +74,16 @@ void CnhEngine::LoadDataFile(string_view file) {
     _inja.LoadJson(file);
 }
 
-string CnhEngine::GetValue(string_view name)
-{
+string CnhEngine::GetValue(string_view name) {
     return _inja.GetValue(name);
 }
 
 vector<string> CnhEngine::RenderFile(const string& name) {
     string rendered;
 
-    try
-    {
+    try {
         rendered = _inja.RenderFile(name);
-    }
-    catch(const std::exception& e)
-    {
+    } catch (const std::exception& e) {
         // inja's messages give a line and column but not the file: name it here
         throw std::runtime_error("cannot render template '" + name + "': " + e.what());
     }
@@ -96,7 +91,7 @@ vector<string> CnhEngine::RenderFile(const string& name) {
     auto ss = std::stringstream(rendered);
 
     string line;
-    std::getline(ss, line);  // the "!!cnh" header line is not part of the output
+    std::getline(ss, line); // the "!!cnh" header line is not part of the output
 
     vector<string> reply;
     while (std::getline(ss, line)) {
@@ -148,9 +143,8 @@ vector<CnhEngine::TemplateInfo> CnhEngine::ScanTemplates(const fs::path& templat
     vector<TemplateInfo> templates;
     for (const fs::path& file : files) {
         try {
-            templates.push_back({ file, readTemplateSuffixes(file) });
-        }
-        catch (const std::exception& e) {
+            templates.push_back({file, readTemplateSuffixes(file)});
+        } catch (const std::exception& e) {
             // One bad template must not stop the others from being used
             warnings << "cnh: warning: ignoring template '" << Helper::displayPath(file) << "': " << e.what() << '\n';
         }

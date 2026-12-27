@@ -257,7 +257,6 @@ bool Helper::readNonEmpty(string& value, istream& in, ostream& out) {
     return false;
 }
 
-
 string Helper::getExtension(const string& fileName) {
     size_t dotPosition = fileName.rfind('.');
     if (dotPosition == string::npos) {
@@ -268,21 +267,19 @@ string Helper::getExtension(const string& fileName) {
 
 string Helper::getNameOfFile(const string& fileName) {
     string name;
-	size_t dotPosition = fileName.rfind('.');
-	name = fileName.substr(0, dotPosition);
+    size_t dotPosition = fileName.rfind('.');
+    name = fileName.substr(0, dotPosition);
     return name;
 }
 
-
-
 void Helper::replaceClassName(string& className, const string& fileName) {
-	const string CLASSNAMETMPL = "HelloWorld";
-	size_t si_ze = CLASSNAMETMPL.length();
-	string nameFile = getNameOfFile(fileName);
-	size_t poss = className.find(CLASSNAMETMPL);
-	if (poss != string::npos) {
-		className.replace(poss, si_ze, nameFile);
-	}
+    const string CLASSNAMETMPL = "HelloWorld";
+    size_t si_ze = CLASSNAMETMPL.length();
+    string nameFile = getNameOfFile(fileName);
+    size_t poss = className.find(CLASSNAMETMPL);
+    if (poss != string::npos) {
+        className.replace(poss, si_ze, nameFile);
+    }
 }
 
 string Helper::getDataPath() {
@@ -335,7 +332,7 @@ string Helper::buildCopyrightLine(int year, const string& holderOrLine) {
 }
 
 string Helper::getEnvCopyrightHolder() {
-    const char *envValue = std::getenv("CNH_COPYRIGHT");
+    const char* envValue = std::getenv("CNH_COPYRIGHT");
     if (envValue == nullptr) {
         return "";
     }
@@ -346,13 +343,13 @@ string Helper::getEnvCopyrightHolder() {
     return value;
 }
 
-bool Helper::RequireHeaderAssistance(const string& fileName, string &initCommentChar, string &finalCommentChar,
+bool Helper::RequireHeaderAssistance(const string& fileName, string& initCommentChar, string& finalCommentChar,
                                      istream& in, ostream& out) {
     out << "The program does not recognize the extension associated to the file: '" << fileName;
     out << "'. Do you want to add a header comment to this unknown file (Y/n): ";
     std::optional<bool> wantsHeader = questionReceptor("y", in);
     if (!wantsHeader) {
-        out << '\n';    // input ended: no header
+        out << '\n'; // input ended: no header
         return false;
     }
     if (!*wantsHeader) {
@@ -385,4 +382,3 @@ bool Helper::RequireHeaderAssistance(const string& fileName, string &initComment
     finalCommentChar = closing;
     return true;
 }
-

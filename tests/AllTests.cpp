@@ -1,10 +1,9 @@
-// **************************************************************************** 
-// File: AllTests.cpp 
-// Author: alucardthefish 
-// Created: Mon Mar 16 21:18:51 2020 
-// Description: Main Program for running unit tests 
-// **************************************************************************** 
-
+// ****************************************************************************
+// File: AllTests.cpp
+// Author: alucardthefish
+// Created: Mon Mar 16 21:18:51 2020
+// Description: Main Program for running unit tests
+// ****************************************************************************
 
 #include <cstdlib>
 #include <filesystem>
@@ -35,7 +34,7 @@ void setDirEnvIfUnset(const char* name, const char* dir) {
 }
 } // namespace
 
-int main(int argc, char * argv[]) {
+int main(int argc, char* argv[]) {
     std::cout << "Test Runner (Start)" << std::endl;
 #if defined(CNH_TEST_TEMPLATES_DIR) && defined(CNH_TEST_EXTDATA_DIR)
     setDirEnvIfUnset("CNH_TEMPLATES", CNH_TEST_TEMPLATES_DIR);
@@ -44,4 +43,3 @@ int main(int argc, char * argv[]) {
     ::testing::InitGoogleTest(&argc, argv);
     return RUN_ALL_TESTS();
 }
-

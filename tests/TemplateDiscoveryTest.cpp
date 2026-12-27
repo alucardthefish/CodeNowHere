@@ -43,7 +43,7 @@ public:
 private:
     static void set(const std::optional<std::string>& value) {
 #ifdef _WIN32
-        _putenv_s("CNH_TEMPLATES", value ? value->c_str() : "");   // "" removes the variable
+        _putenv_s("CNH_TEMPLATES", value ? value->c_str() : ""); // "" removes the variable
 #else
         if (value) {
             setenv("CNH_TEMPLATES", value->c_str(), 1);
