@@ -1,0 +1,14 @@
+# clang-format configuration (CNH-36). CI checks first-party code with
+# clang-format 18; README.md ("Code formatting") explains how to run it locally.
+BasedOnStyle: LLVM
+Standard: c++20
+IndentWidth: 4
+AccessModifierOffset: -4
+PointerAlignment: Left
+# 0: line breaks are the author's choice, clang-format does not wrap or join lines.
+ColumnLimit: 0
+AllowShortIfStatementsOnASingleLine: WithoutElse
+IndentPPDirectives: AfterHash
+PPIndentWidth: 2
+# The order of includes can change the meaning of the code (e.g. windows.h).
+SortIncludes: Never
