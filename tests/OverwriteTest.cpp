@@ -8,7 +8,6 @@
 
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <sstream>
 #include <string>
 #include <system_error>
@@ -16,6 +15,7 @@
 #include "../headers/BunchFileBehavior.h"
 #include "../headers/ManyFileBehavior.h"
 #include "../headers/OnlyFileBehavior.h"
+#include "../headers/Prompter.h"
 #include "../headers/cnh_structs.h"
 
 #include "gtest/gtest.h"
@@ -71,19 +71,15 @@ protected:
         fs::permissions(work_ / "a.py", fs::perms::owner_write, fs::perm_options::add, ec);
     }
 
-    // Runs CreateCode with `input` as stdin, capturing what it prints.
+    // Runs CreateCode with `input` as the answers of the user, capturing what it prints.
     int run(ICommandBehavior& behavior, const cnh::arguments& args, const std::string& input) {
-        behavior.feed(args);
         std::istringstream in(input);
-        std::streambuf* const previousIn = std::cin.rdbuf(in.rdbuf());
-        std::cin.clear();
+        const auto prompter = cnh::makePrompter(args.force, args.noPrompt, in);
         ::testing::internal::CaptureStdout();
         ::testing::internal::CaptureStderr();
-        const int rc = behavior.CreateCode();
+        const int rc = behavior.CreateCode(args, *prompter);
         err_ = ::testing::internal::GetCapturedStderr();
         out_ = ::testing::internal::GetCapturedStdout();
-        std::cin.rdbuf(previousIn);
-        std::cin.clear();
         return rc;
     }
 

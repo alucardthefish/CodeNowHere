@@ -6,22 +6,12 @@
 // ****************************************************************************
 
 #include "../headers/OnlyFileBehavior.h"
-#include <iostream>
-#include <string>
+#include "../headers/FileCreator.h"
+#include "../headers/RunReport.h"
 
-using std::cerr;
-
-int OnlyFileBehavior::CreateCode() {
-    // file name validation
-    const std::string nameError = Helper::fileNameError(fileName);
-    if (!nameError.empty()) {
-        cerr << "cnh: " << fileName << ": not a valid file name: " << nameError << '\n';
-        return cnh::EXIT_USAGE;
-    }
-
-    if (!ConfirmOverwrite()) {
-        return cnh::EXIT_OK; // skipped: nothing failed
-    }
-
-    return CreateOneFile() ? cnh::EXIT_OK : cnh::EXIT_FAILED;
+int OnlyFileBehavior::CreateCode(const cnh::arguments& args, cnh::Prompter& prompter) {
+    cnh::FileCreator creator(cnh::makeRunOptions(args));
+    cnh::RunReport report;
+    report.add(args.fileName, creator.createFile({args.fileName}, prompter));
+    return report.exitCode();
 }

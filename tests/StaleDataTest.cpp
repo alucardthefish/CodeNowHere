@@ -10,7 +10,6 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <optional>
 #include <sstream>
 #include <string>
@@ -20,6 +19,7 @@
 #include "../headers/BunchFileBehavior.h"
 #include "../headers/ICommandBehavior.h"
 #include "../headers/ManyFileBehavior.h"
+#include "../headers/Prompter.h"
 #include "../headers/cnh_structs.h"
 
 #include "gtest/gtest.h"
@@ -60,24 +60,6 @@ std::optional<std::string> getEnv(const char* name) {
     return value != nullptr ? std::optional<std::string>(value) : std::nullopt;
 }
 
-// Makes std::cin read `input` while in scope.
-class FakeStdin {
-public:
-    explicit FakeStdin(const std::string& input) : input_(input), previous_(std::cin.rdbuf(input_.rdbuf())) {
-        std::cin.clear();
-    }
-    ~FakeStdin() {
-        std::cin.rdbuf(previous_);
-        std::cin.clear();
-    }
-    FakeStdin(const FakeStdin&) = delete;
-    FakeStdin& operator=(const FakeStdin&) = delete;
-
-private:
-    std::istringstream input_;
-    std::streambuf* previous_;
-};
-
 // Runs in a fresh work directory, with CNH_TEMPLATES pointing at the two templates
 // above and CNH_COPYRIGHT unset.
 class StaleDataTest : public ::testing::Test {
@@ -108,14 +90,15 @@ protected:
         fs::remove_all(root_, ec);
     }
 
-    // Runs the command with `input` as stdin and returns the content of each of
+    // Runs the command with `input` as the answers of the user and returns the content of each of
     // `files`, which are then removed so that the next run does not find them.
     static std::vector<std::string> create(ICommandBehavior& behavior, const cnh::arguments& args,
                                            const std::vector<std::string>& files, const std::string& input) {
-        behavior.feed(args);
-        const FakeStdin fakeStdin(input);
+        std::istringstream in(input);
+        std::ostringstream prompts;
+        const auto prompter = cnh::makePrompter(args.force, args.noPrompt, in, prompts);
         ::testing::internal::CaptureStdout();
-        EXPECT_EQ(0, behavior.CreateCode());
+        EXPECT_EQ(0, behavior.CreateCode(args, *prompter));
         ::testing::internal::GetCapturedStdout();
 
         std::vector<std::string> contents;

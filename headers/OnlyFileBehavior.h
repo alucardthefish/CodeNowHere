@@ -11,7 +11,7 @@
 
 class OnlyFileBehavior : public ICommandBehavior {
 public:
-    int CreateCode() override;
+    int CreateCode(const cnh::arguments& args, cnh::Prompter& prompter) override;
 };
 
 #endif

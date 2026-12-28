@@ -224,7 +224,7 @@ endfunction()
 function(normalize var)
   set(text "${${var}}")
   string(REPLACE "\r\n" "\n" text "${text}")
-  # "%a %b %d %H:%M:%S %Y", as written by ICommandBehavior::RegisterDateOfCreation.
+  # "%a %b %d %H:%M:%S %Y", as written by cnh::FileCreator.
   string(REGEX REPLACE
          "[A-Z][a-z][a-z] [A-Z][a-z][a-z] [0-9][0-9] [0-9][0-9]:[0-9][0-9]:[0-9][0-9] [0-9][0-9][0-9][0-9]"
          "<DATE>" text "${text}")

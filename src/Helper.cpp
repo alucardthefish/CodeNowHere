@@ -222,6 +222,17 @@ bool Helper::validateFileName(const string& fileName) {
     return fileNameError(fileName).empty();
 }
 
+string Helper::bunchExtError(const string& ext) {
+    if (!ext.starts_with('.')) {
+        return "the extension option --ext must start with a dot. For instance: '.py'";
+    }
+    const auto isAllowed = [](char c) { return isAsciiAlnum(c) || c == '_' || c == '-' || c == '+'; };
+    if (!std::all_of(ext.begin() + 1, ext.end(), isAllowed)) {
+        return "the extension option --ext may contain only letters, digits, '_', '-' and '+' after the dot";
+    }
+    return "";
+}
+
 bool Helper::stdinIsTerminal() {
 #if defined(_WIN32)
     // Not _isatty: it is also true for other character devices, such as NUL.
