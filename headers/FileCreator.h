@@ -50,7 +50,8 @@ struct CreateResult {
 // Creates files from the templates. The template directory is scanned once per object.
 class FileCreator {
 public:
-    explicit FileCreator(RunOptions options);
+    // `readHeader` reads the header line of a template; tests pass their own to count the reads.
+    explicit FileCreator(RunOptions options, CnhEngine::HeaderReader readHeader = CnhEngine::ReadHeaderLine);
 
     // True when a template exists for the extension of `fileName`, which may be only ".ext".
     bool isKnownType(const std::string& fileName);

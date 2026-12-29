@@ -15,7 +15,6 @@
 #include <set>
 #include <sstream>
 #include <string>
-#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -256,7 +255,7 @@ TEST(TemplateSet, DirectoryContainsTemplates) {
 }
 
 TEST(TemplateSet, NoSuffixMapsToTwoTemplates) {
-    // suffix -> templates declaring it. FindTemplates lower-cases the requested suffix,
+    // suffix -> templates declaring it. FindTemplate lower-cases the requested suffix,
     // so suffixes that differ only in case collide as well.
     std::map<std::string, std::set<std::string>> owners;
     for (const auto& file : listTemplates()) {
@@ -361,52 +360,50 @@ TEST(FileNameError, StatesTheRuleThatWasBroken) {
 }
 
 // ---------------------------------------------------------------------------
-// CnhEngine::FindTemplates
+// CnhEngine::FindTemplate
 // ---------------------------------------------------------------------------
 
-std::vector<std::string> foundTemplateNames(std::string_view fileName) {
+// The file name of the template for `fileName`, or "" when there is none.
+std::string foundTemplateName(std::string_view fileName) {
     CnhEngine engine;
-    std::vector<std::string> names;
-    for (const auto& found : engine.FindTemplates(fileName)) {
-        names.push_back(std::get<0>(found).filename().string());
-    }
-    return names;
+    const auto found = engine.FindTemplate(fileName);
+    return found ? found->filename().string() : "";
 }
 
-TEST(FindTemplates, FindsTemplateForKnownExtension) {
-    EXPECT_EQ(std::vector<std::string>{"python.tpl"}, foundTemplateNames("main.py"));
-    EXPECT_EQ(std::vector<std::string>{"javascript.tpl"}, foundTemplateNames("my_file.test.js"));
+TEST(FindTemplate, FindsTemplateForKnownExtension) {
+    EXPECT_EQ("python.tpl", foundTemplateName("main.py"));
+    EXPECT_EQ("javascript.tpl", foundTemplateName("my_file.test.js"));
 }
 
-TEST(FindTemplates, FindsTemplateForExtensionWithPlus) {
-    EXPECT_EQ(std::vector<std::string>{"h++.tpl"}, foundTemplateNames("x.h++"));
-    EXPECT_EQ(std::vector<std::string>{"c++.tpl"}, foundTemplateNames("x.c++"));
+TEST(FindTemplate, FindsTemplateForExtensionWithPlus) {
+    EXPECT_EQ("h++.tpl", foundTemplateName("x.h++"));
+    EXPECT_EQ("c++.tpl", foundTemplateName("x.c++"));
 }
 
 // Suffixes that two languages use belong to one template each (CNH-29).
-TEST(FindTemplates, SharedExtensionsHaveOneTemplate) {
-    EXPECT_EQ(std::vector<std::string>{"c++.tpl"}, foundTemplateNames("x.cc"));
-    EXPECT_EQ(std::vector<std::string>{"objective-c.tpl"}, foundTemplateNames("x.m"));
-    EXPECT_EQ(std::vector<std::string>{"perl.tpl"}, foundTemplateNames("x.pl"));
+TEST(FindTemplate, SharedExtensionsHaveOneTemplate) {
+    EXPECT_EQ("c++.tpl", foundTemplateName("x.cc"));
+    EXPECT_EQ("objective-c.tpl", foundTemplateName("x.m"));
+    EXPECT_EQ("perl.tpl", foundTemplateName("x.pl"));
 
-    EXPECT_EQ(std::vector<std::string>{"c.tpl"}, foundTemplateNames("x.c"));
-    EXPECT_EQ(std::vector<std::string>{"matlab.tpl"}, foundTemplateNames("x.mat"));
-    EXPECT_EQ(std::vector<std::string>{"prolog.tpl"}, foundTemplateNames("x.pro"));
+    EXPECT_EQ("c.tpl", foundTemplateName("x.c"));
+    EXPECT_EQ("matlab.tpl", foundTemplateName("x.mat"));
+    EXPECT_EQ("prolog.tpl", foundTemplateName("x.pro"));
 }
 
-TEST(FindTemplates, MatchesExtensionCaseInsensitively) {
-    EXPECT_EQ(std::vector<std::string>{"python.tpl"}, foundTemplateNames("MAIN.PY"));
-    EXPECT_EQ(std::vector<std::string>{"python.tpl"}, foundTemplateNames("Main.Py"));
+TEST(FindTemplate, MatchesExtensionCaseInsensitively) {
+    EXPECT_EQ("python.tpl", foundTemplateName("MAIN.PY"));
+    EXPECT_EQ("python.tpl", foundTemplateName("Main.Py"));
 }
 
-TEST(FindTemplates, ReturnsEmptyForUnknownExtension) {
-    EXPECT_TRUE(foundTemplateNames("file.nosuchext").empty());
-    EXPECT_TRUE(foundTemplateNames("Makefile").empty());
+TEST(FindTemplate, FindsNothingForUnknownExtension) {
+    EXPECT_EQ("", foundTemplateName("file.nosuchext"));
+    EXPECT_EQ("", foundTemplateName("Makefile"));
 }
 
-TEST(FindTemplates, FindsFallbackTemplate) {
+TEST(FindTemplate, FindsFallbackTemplate) {
     // cnh::FileCreator uses this name to pick the generic template
-    EXPECT_EQ(std::vector<std::string>{"aaa_unknow.tpl"}, foundTemplateNames("filename.unknown_ext_type"));
+    EXPECT_EQ("aaa_unknow.tpl", foundTemplateName("filename.unknown_ext_type"));
 }
 
 } // namespace

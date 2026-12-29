@@ -26,6 +26,16 @@ jobs:
       - name: Test
         run: ctest --test-dir build -C Debug --output-on-failure
 
+      # Logged only, without a limit that a slow runner could break (CNH-39).
+      - name: Time bunchof 500
+        if: runner.os == 'Linux'
+        env:
+          CNH_TEMPLATES: ${{ github.workspace }}/templates
+        run: |
+          cd "$(mktemp -d)"
+          time "$GITHUB_WORKSPACE/build/cnh" bunchof 500 --ext=.py > /dev/null
+          test "$(ls | wc -l)" -eq 500
+
       - name: Check that tests left no files behind
         shell: bash
         run: |
