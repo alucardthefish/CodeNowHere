@@ -73,13 +73,15 @@ This creates `build/cnh`, or `build\Release\cnh.exe` with Visual Studio. `BUILD_
 
 ### Build with HelpMake (optional)
 
-HelpMake users can build cnh with the `HelpMake.txt` file in this repository. It is community-maintained and not tested by CI. It does not install cnh, build the packages or run the tests: use CMake for those.
+[HelpMake](https://github.com/HelpIndustries/HelpMake) users can build cnh with the `HelpMake.txt` file in this repository. It is community-maintained and not tested by CI. Tested on Windows and Linux, not on macOS. It can also run the unit tests (`hm --test`), but it does not run the end-to-end tests, install cnh or build the packages: use CMake for those.
 
 With `hm` and a C++20 compiler on your `PATH`:
 
 ```bash
 hm -b --config cnh
 ```
+
+With Visual Studio, run it from a Developer Command Prompt and name the compiler: `hm -b --config cnh -C=cl`.
 
 This creates `build/hm/bin/cnh` (`cnh.exe` on Windows) and copies the templates to where cnh looks for them.
 
