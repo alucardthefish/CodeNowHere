@@ -4,6 +4,7 @@
 # end-to-end tests in tests/e2e/ run only with CMake (ctest).
 #
 #   hm -b --config cnh                    release build -> build/hm/bin/cnh
+#   hm -b --config cnh -C=cl              same, with Visual Studio (name the compiler)
 #   hm -b --config cnh --var OPT="-g -O0" debug build
 #   hm -b --config cnh --dry-run          print the commands without running them
 #   hm --test                             build and run the unit tests
