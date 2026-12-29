@@ -58,6 +58,10 @@ public:
     static std::string fileNameError(const std::string& fileName);
     // True when fileNameError finds nothing wrong.
     static bool validateFileName(const std::string& fileName);
+    // The rule that `ext`, the --ext value of bunchof, breaks, or "" when it is accepted: a
+    // dot, then only letters, digits, '_', '-' and '+'. Like fileNameError, this keeps path
+    // separators out of the names of the files created.
+    static std::string bunchExtError(const std::string& ext);
     // True when stdin is an interactive terminal, so that there is someone to answer a prompt.
     static bool stdinIsTerminal();
     // True when `answer` is y/yes (any case); an empty answer takes `dflt` instead.

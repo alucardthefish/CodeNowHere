@@ -1,25 +1,30 @@
-set(project "cnh")
-
 set(EXECUTABLE_OUTPUT_PATH ${CMAKE_BINARY_DIR})
-list(APPEND ${project}_SOURCES
-    ${CMAKE_CURRENT_SOURCE_DIR}/../Main.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/BunchFileBehavior.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/CodeNowHere.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/Helper.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/ICommandBehavior.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/ManyFileBehavior.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/OnlyFileBehavior.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/cnh_cli.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/cnh_structs.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/injawrap.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/cnhengine.cpp
+
+# Everything except main(), linked by cnh and by the tests (CNH-38).
+add_library(cnh_core STATIC
+    BunchFileBehavior.cpp
+    CodeNowHere.cpp
+    FileCreator.cpp
+    Helper.cpp
+    LegacyGenerator.cpp
+    ManyFileBehavior.cpp
+    OnlyFileBehavior.cpp
+    Prompter.cpp
+    RunReport.cpp
+    cnh_cli.cpp
+    cnh_structs.cpp
+    cnhengine.cpp
+    injawrap.cpp
 )
-add_executable(cnh ${${project}_SOURCES} )
-target_link_libraries(cnh PRIVATE docopt inja cnh_warnings)
+# docopt and inja are PUBLIC because the headers of cnh_core include theirs.
+target_link_libraries(cnh_core PUBLIC docopt inja PRIVATE cnh_warnings)
+
+add_executable(cnh ../Main.cpp)
+target_link_libraries(cnh PRIVATE cnh_core cnh_warnings)
 
 # The version for cnh --version, and where Helper looks for the installed
 # templates (see the top-level CMakeLists.txt).
-target_compile_definitions(cnh PRIVATE
+target_compile_definitions(cnh_core PRIVATE
     CNH_VERSION="${PROJECT_VERSION}"
     CNH_DATADIR="${CNH_INSTALL_DATADIR}"
     CNH_DATADIR_FROM_BINDIR="${CNH_DATADIR_FROM_BINDIR}"

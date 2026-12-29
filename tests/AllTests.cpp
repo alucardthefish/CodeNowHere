@@ -12,9 +12,6 @@
 
 #include "gtest/gtest.h"
 
-// Tests
-#include "ICommandBehaviorTest.h"
-
 namespace {
 // Point the tests at the source tree when the caller has not set the variable,
 // so running AllTests by hand works from any directory without cnh installed.

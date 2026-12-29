@@ -175,7 +175,7 @@ TEST_P(TemplateValidity, Renders) {
     for (bool withCopyright : {false, true}) {
         SCOPED_TRACE(withCopyright ? "copyright on" : "copyright off");
 
-        // The same data ICommandBehavior::loadArgsToCNHEngine provides, with fixed values
+        // The same data cnh::FileCreator provides, with fixed values
         InjaWrap inja;
         inja.SetValue("cnh_date", "Sun Dec 06 12:00:00 2026");
         inja.SetValue("cnh_file", fileName);
@@ -251,7 +251,7 @@ TEST(TemplateSet, DirectoryContainsTemplates) {
     ASSERT_TRUE(fs::is_directory(dir)) << "template directory not found: " << dir.string();
     const auto templates = listTemplates();
     EXPECT_FALSE(templates.empty()) << "no .tpl files in " << dir.string();
-    // WriteFile falls back to this template for unknown file types
+    // FileCreator falls back to this template for unknown file types
     EXPECT_TRUE(fs::exists(dir / "aaa_unknow.tpl")) << "fallback template aaa_unknow.tpl is missing";
 }
 
@@ -405,7 +405,7 @@ TEST(FindTemplates, ReturnsEmptyForUnknownExtension) {
 }
 
 TEST(FindTemplates, FindsFallbackTemplate) {
-    // ICommandBehavior::WriteFile uses this name to pick the generic template
+    // cnh::FileCreator uses this name to pick the generic template
     EXPECT_EQ(std::vector<std::string>{"aaa_unknow.tpl"}, foundTemplateNames("filename.unknown_ext_type"));
 }
 

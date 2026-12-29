@@ -1,47 +1,31 @@
 // ****************************************************************************
-// File: ICommandBehavior.cpp
+// File: LegacyGenerator.cpp
 // Author: Sergio Ortiz Paz
 // Created: Mon Feb  3 18:25:35 2020
-// Description: Implement abstract class that represents a command behavior
+// Description: Implement the legacy generator (frozen, see the header)
 // ****************************************************************************
 
-#include "../headers/ICommandBehavior.h"
+#include "../headers/LegacyGenerator.h"
+#include "../headers/Helper.h"
 #include <algorithm>
-#include <cstdlib>
 #include <ctime>
 #include <iomanip>
+#include <iostream>
 #include <sstream>
-#include <stdexcept>
-#include <limits>
-#include <cerrno>
-#include <filesystem>
-#include <optional>
-#include <system_error>
 
 using std::cerr;
-using std::cout;
 using std::fstream;
 using std::ifstream;
 using std::ios;
 using std::string;
 using std::stringstream;
 
-namespace {
-
-// ": <reason>" for the current errno, or "" when the library did not set it.
-string describeErrno() {
-    const int error = errno;
-    return error != 0 ? ": " + std::generic_category().message(error) : "";
-}
-
-} // namespace
-
-fstream ICommandBehavior::startUsingFile() {
+fstream LegacyGenerator::startUsingFile() {
     fstream file(fileName, ios::in | ios::out | ios::app);
     return file;
 }
 
-void ICommandBehavior::CreateProlog() {
+void LegacyGenerator::CreateProlog() {
     fstream file = startUsingFile();
     if (!file.is_open()) {
         cerr << "cnh: " << fileName << ": cannot open the file\n";
@@ -58,7 +42,7 @@ void ICommandBehavior::CreateProlog() {
     file.close();
 }
 
-void ICommandBehavior::CreateCommentHeader(int headerLength = 110) {
+void LegacyGenerator::CreateCommentHeader(int headerLength = 110) {
     fstream file = startUsingFile();
     if (!file.is_open()) {
         cerr << "cnh: " << fileName << ": cannot open the file\n";
@@ -79,7 +63,7 @@ void ICommandBehavior::CreateCommentHeader(int headerLength = 110) {
     file.close();
 }
 
-void ICommandBehavior::CreateMainTemplate() {
+void LegacyGenerator::CreateMainTemplate() {
     fstream file = startUsingFile();
     if (!file.is_open()) {
         cerr << "cnh: " << fileName << ": cannot open the file\n";
@@ -120,7 +104,7 @@ void ICommandBehavior::CreateMainTemplate() {
     file.close();
 }
 
-void ICommandBehavior::WriteCodeNow() {
+void LegacyGenerator::WriteCodeNow() {
     CreateProlog();
     bool fileAllowsComments = comment != "{}";
     if (fileAllowsComments) {
@@ -129,114 +113,7 @@ void ICommandBehavior::WriteCodeNow() {
     CreateMainTemplate();
 }
 
-void ICommandBehavior::WriteFile(bool unknownFile) {
-    RegisterDateOfCreation();
-    loadArgsToCNHEngine();
-    auto templates = engine.FindTemplates(fileName);
-    if (unknownFile) {
-        templates = engine.FindTemplates("filename.unknown_ext_type");
-    }
-
-    // CRITICAL FIX: Add bounds check to prevent segmentation fault
-    if (templates.empty()) {
-        throw std::runtime_error("No templates found for file: " + fileName);
-    }
-
-    // Render before touching the file: a template error must not leave an empty file behind
-    auto result = engine.RenderFile(std::get<0>(templates[0]).string());
-
-    errno = 0;
-    std::ofstream file(fileName, ios::out | ios::trunc);
-    if (!file) {
-        throw std::runtime_error("cannot open for writing" + describeErrno());
-    }
-    // RenderFile drops trailing blank lines, so the file ends with exactly one newline.
-    // '\n' instead of a flush per line; a write error, whenever the buffer is written
-    // out, sets failbit or badbit and is caught by the check after close.
-    for (const auto& line : result) {
-        file << line << '\n';
-    }
-    file.close();
-    if (file.fail()) {
-        const string reason = describeErrno();
-        std::error_code ignored;
-        std::filesystem::remove(fileName, ignored); // do not leave a partial file behind
-        throw std::runtime_error("write failed" + reason);
-    }
-}
-
-bool ICommandBehavior::ConfirmOverwrite() {
-    std::error_code ec;
-    if (!std::filesystem::exists(fileName, ec)) {
-        return true;
-    }
-    if (force) {
-        return true;
-    }
-    if (!noPrompt) {
-        // Prompts go to stderr: stdout is only for the files created
-        cerr << "File " << fileName << " already exists in this directory. If you continue its content will be replaced\n";
-        cerr << "Do you want to continue [y/N]: ";
-        const std::optional<bool> answer = Helper::questionReceptor("n");
-        if (!answer) {
-            cerr << '\n'; // input ended: no
-        }
-        if (answer.value_or(false)) {
-            return true;
-        }
-    }
-    ReportSkipped();
-    return false;
-}
-
-void ICommandBehavior::ReportSkipped() const {
-    cerr << "cnh: skipped " << fileName << " (exists)\n";
-}
-
-void ICommandBehavior::AskCommentMarkers() {
-    if (noPrompt || !Helper::RequireHeaderAssistance(fileName, comment, commentClosureOpt)) {
-        // No header wanted (or nobody to ask): the file is written without comment markers.
-        comment.clear();
-        commentClosureOpt.clear();
-    }
-}
-
-bool ICommandBehavior::CreateOneFile(bool askHeader) {
-    try {
-        bool isUnknownFile = !engine.IsFileExtensionTypeSupported(fileName);
-        if (isUnknownFile && askHeader) {
-            AskCommentMarkers();
-        }
-        WriteFile(isUnknownFile);
-    } catch (const std::exception& e) {
-        cerr << "cnh: " << fileName << ": " << e.what() << '\n';
-        return false;
-    }
-    cout << fileName << " created!\n";
-    return true;
-}
-
-void ICommandBehavior::loadArgsToCNHEngine() {
-    RegisterDateOfCreation();
-    engine.ClearData();
-    // engine.LoadDataFile("data.json");  // TODO check if we can add config in json to play with the engine
-    engine.LoadDataValue("cnh_date", dateOfCreation);
-    engine.LoadDataValue("cnh_file", fileName);
-    engine.LoadDataValue("cnh_name", author);
-    engine.LoadDataValue("cnh_description", description);
-    if (hasCopyRight) {
-        string holder = copyRightHolder.empty() ? author : copyRightHolder;
-        engine.LoadDataValue("cnh_has_copyright", Helper::buildCopyrightLine(year, holder));
-    }
-    if (!comment.empty()) {
-        engine.LoadDataValue("cnh_comment", comment);
-        if (!commentClosureOpt.empty()) {
-            engine.LoadDataValue("cnh_comment_closure", commentClosureOpt);
-        }
-    }
-}
-
-void ICommandBehavior::RegisterDateOfCreation() {
+void LegacyGenerator::RegisterDateOfCreation() {
     std::time_t now = std::time(nullptr);
     std::tm* ltm = std::localtime(&now);
 
@@ -249,7 +126,7 @@ void ICommandBehavior::RegisterDateOfCreation() {
     year = 1900 + ltm->tm_year;
 }
 
-string ICommandBehavior::getLang(const string& filePath) {
+string LegacyGenerator::getLang(const string& filePath) {
     // Getting the extension of the file
     string ext = "." + Helper::getExtension(filePath);
     ifstream file;
@@ -291,7 +168,7 @@ string ICommandBehavior::getLang(const string& filePath) {
     return language;
 }
 
-void ICommandBehavior::blowCommentByExtensions(const string& ext) {
+void LegacyGenerator::blowCommentByExtensions(const string& ext) {
 
     // Parsing the extensions with their corresponding in-line comment syntax
     ifstream file;
@@ -337,32 +214,7 @@ void ICommandBehavior::blowCommentByExtensions(const string& ext) {
     file.close();
 }
 
-void ICommandBehavior::feed(const cnh::arguments& args) {
-    fileName = args.fileName;
-    char const* user = std::getenv("USER");
-    char const* username = std::getenv("USERNAME");
-    // Modernized: Use nullptr instead of NULL (C++11 standard)
-    string myUser = user != nullptr ? string(user) : username != nullptr ? string(username)
-                                                                         : string();
-    myUser = !myUser.empty() ? myUser : "Unknown User";
-    author = !args.author.empty() ? args.author : myUser;
-    description = args.description;
-    hasCopyRight = args.copyRight || !args.copyRightHolder.empty();
-    // Holder precedence: --crs value, then CNH_COPYRIGHT env var, then the author
-    if (!args.copyRightHolder.empty()) {
-        copyRightHolder = args.copyRightHolder;
-    } else {
-        string envHolder = Helper::getEnvCopyrightHolder();
-        copyRightHolder = !envHolder.empty() ? envHolder : author;
-    }
-    fileNames = args.fileNames;
-    bunchExt = args.bunchExt;
-    numOfFiles = args.numFiles;
-    force = args.force;
-    noPrompt = args.noPrompt;
-}
-
-std::string ICommandBehavior::nTimesThisString(const std::string& text, int times) {
+std::string LegacyGenerator::nTimesThisString(const std::string& text, int times) {
     // Ensure times is non-negative to prevent undefined behavior
     if (times < 0) {
         return "";
@@ -374,7 +226,7 @@ std::string ICommandBehavior::nTimesThisString(const std::string& text, int time
     return tmp;
 }
 
-std::string ICommandBehavior::includeHeaderAttribute(const std::string& title, const std::string& text, int size) {
+std::string LegacyGenerator::includeHeaderAttribute(const std::string& title, const std::string& text, int size) {
     // Validate size parameter
     if (size <= 0) {
         return title;
@@ -415,14 +267,14 @@ std::string ICommandBehavior::includeHeaderAttribute(const std::string& title, c
     return chain;
 }
 
-bool ICommandBehavior::isSpecialChar(char letter) {
+bool LegacyGenerator::isSpecialChar(char letter) {
     // Compare as unsigned so bytes above 127 count as special whether char is
     // signed or unsigned.
     unsigned char byte = static_cast<unsigned char>(letter);
     return byte < 27 || byte > 127;
 }
 
-size_t ICommandBehavior::getStringLength(const std::string& word) {
+size_t LegacyGenerator::getStringLength(const std::string& word) {
     const auto specialChars = std::count_if(word.begin(), word.end(),
                                             [this](char letter) { return isSpecialChar(letter); });
     return word.length() - (static_cast<size_t>(specialChars) / 2);

@@ -34,6 +34,8 @@ endforeach()
 add_executable(
     AllTests
     AllTests.cpp
+    CreateFileTest.cpp
+    LegacyGeneratorTest.cpp
     TemplatePipelineTest.cpp
     TemplateDiscoveryTest.cpp
     ResourceLookupTest.cpp
@@ -44,22 +46,17 @@ add_executable(
     StaleDataTest.cpp
     LowerCaseTest.cpp
     PaddingHelpersTest.cpp
-    ../src/ICommandBehavior.cpp ../src/OnlyFileBehavior.cpp ../src/Helper.cpp ../src/cnh_structs.cpp ../src/injawrap.cpp ../src/cnhengine.cpp
-    ../src/ManyFileBehavior.cpp ../src/BunchFileBehavior.cpp ../src/CodeNowHere.cpp ../src/cnh_cli.cpp
 )
 target_link_libraries(
     AllTests
     GTest::gtest_main
-    docopt
-    inja
+    cnh_core
     cnh_warnings
 )
 # Fallback resource locations for running AllTests by hand from any directory.
 # The CNH_TEMPLATES / CNH_EXTDATA environment variables still take precedence.
-# CNH_VERSION is needed by ../src/cnh_cli.cpp, as in src/CMakeLists.txt.
 target_compile_definitions(
     AllTests PRIVATE
-    CNH_VERSION="${PROJECT_VERSION}"
     CNH_TEST_TEMPLATES_DIR="${CMAKE_SOURCE_DIR}/templates"
     CNH_TEST_EXTDATA_DIR="${CMAKE_SOURCE_DIR}/extdata"
 )
