@@ -79,7 +79,8 @@ RunOptions makeRunOptions(const arguments& args) {
     return options;
 }
 
-FileCreator::FileCreator(RunOptions options) : options_(std::move(options)) {}
+FileCreator::FileCreator(RunOptions options, CnhEngine::HeaderReader readHeader)
+    : options_(std::move(options)), engine_(std::move(readHeader)) {}
 
 bool FileCreator::isKnownType(const string& fileName) {
     return engine_.IsFileExtensionTypeSupported(fileName);
@@ -110,19 +111,19 @@ CreateResult FileCreator::createFile(const Request& request, Prompter& prompter)
 }
 
 void FileCreator::renderAndWrite(const string& fileName, Prompter& prompter) {
-    auto templates = engine_.FindTemplates(fileName);
+    auto templateFile = engine_.FindTemplate(fileName);
     optional<CommentStyle> style; // known types have their markers in the template
-    if (templates.empty()) {
+    if (!templateFile) {
         style = prompter.askCommentStyle(fileName);
-        templates = engine_.FindTemplates("filename.unknown_ext_type");
+        templateFile = engine_.FindTemplate("filename.unknown_ext_type");
     }
-    if (templates.empty()) {
+    if (!templateFile) {
         throw std::runtime_error("No templates found for file: " + fileName);
     }
 
     // Render before touching the file: a template error must not leave an empty file behind
     loadTemplateData(fileName, style);
-    writeLines(fileName, engine_.RenderFile(std::get<0>(templates[0]).string()));
+    writeLines(fileName, engine_.RenderFile(templateFile->string()));
 }
 
 // Replaces all the engine data, so that nothing set for a previous file is left:

@@ -201,7 +201,7 @@ Code Now Here (CNH).
     Usage:
       cnh this <filename> [-a <author>] [-d <desc>] [--cr | --crs=<holder>] [--force] [--no-prompt]
       cnh these <filenames>... [-a <author>] [--cr | --crs=<holder>] [--force] [--no-prompt]
-      cnh bunchof <numfiles> [--ext=<fileext>] [-a <author>] [--cr | --crs=<holder>] [--force] [--no-prompt]
+      cnh bunchof <numfiles> [--ext=<fileext>] [--max-files=<n>] [-a <author>] [--cr | --crs=<holder>] [--force] [--no-prompt]
       cnh (-h | --help)
       cnh --version
 
@@ -214,6 +214,7 @@ Code Now Here (CNH).
       --cr                            Add copyright line (holder: $CNH_COPYRIGHT or author).
       --crs=<holder>                  Add copyright line for <holder> ({year} = custom line).
       --ext=<fileext>                 File extension [default: .cpp]
+      --max-files=<n>                 Most files bunchof may create [default: 1000]
       --force                         Replace existing files without asking.
       --no-prompt                     Never ask: skip existing files (unless --force) and
                                       leave out the header of unknown file types.
@@ -298,6 +299,12 @@ If the file already exists, `this` and `these` ask before replacing it; the defa
     cnh bunchof 5 --ext .py
     ```
 
+    `bunchof` creates at most 1000 files. If you ask for more, it creates none and exits with 2. Raise the limit with `--max-files`:
+
+    ```sh
+    cnh bunchof 2500 --ext .py --max-files 2500
+    ```
+
 ### File names
 
 `this` and `these` accept names of the form `name.ext` or `name.middle.ext`:
@@ -376,7 +383,7 @@ cnh this a.py --force 2> errors.log || echo "cnh failed with exit code $?"
 |---|---|
 | 0 | Success. Also when an existing file is skipped, and for `--help` and `--version`. |
 | 1 | One or more files could not be created, or the template directory was not found. |
-| 2 | Usage error: bad arguments, an invalid file name or `--ext`, or an invalid number of files. |
+| 2 | Usage error: bad arguments, an invalid file name or `--ext`, or a number of files that is invalid or above the `bunchof` limit. |
 
 When one file of `these` or `bunchof` fails, the others are still created. If `these` gets an invalid file name, it exits with 2 after creating the others, even if one of those fails too.
 

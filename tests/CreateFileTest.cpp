@@ -12,6 +12,7 @@
 #include <ctime>
 #include <filesystem>
 #include <fstream>
+#include <map>
 #include <memory>
 #include <optional>
 #include <sstream>
@@ -195,6 +196,27 @@ TEST_F(CreateFileTest, NewFileIsCreatedWithoutAQuestion) {
     EXPECT_EQ("", result.error);
     EXPECT_EQ("File: a.py\nAuthor: Joe\nDescription: Some desc\n", readFile("a.py"));
     EXPECT_EQ(Questions{}, prompter.questions);
+}
+
+// Known, unknown and failing types, and the lookups of isKnownType, share one scan (CNH-39).
+TEST_F(CreateFileTest, EachTemplateHeaderIsReadOnceForManyFiles) {
+    std::map<std::string, int> reads;
+    cnh::FileCreator creator({"Joe", "", std::nullopt}, [&reads](const fs::path& file) {
+        ++reads[file.filename().string()];
+        return CnhEngine::ReadHeaderLine(file);
+    });
+    EXPECT_TRUE(reads.empty()); // the scan waits for the first use
+
+    ScriptedPrompter prompter;
+    EXPECT_TRUE(creator.isKnownType(".py"));
+    for (int i = 1; i <= 50; ++i) {
+        const std::string name = "f" + std::to_string(i);
+        EXPECT_EQ(Status::Created, creator.createFile({name + ".py"}, prompter).status);
+        EXPECT_EQ(Status::Created, creator.createFile({name + ".xyz"}, prompter).status);
+        EXPECT_EQ(Status::Failed, creator.createFile({name + ".brk"}, prompter).status);
+    }
+
+    EXPECT_EQ((std::map<std::string, int>{{"broken.tpl", 1}, {"known.tpl", 1}, {"unknown.tpl", 1}}), reads);
 }
 
 TEST_F(CreateFileTest, ExistingFileIsKeptWhenDeclined) {

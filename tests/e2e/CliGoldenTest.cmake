@@ -174,6 +174,11 @@ elseif(CASE STREQUAL "invalid_numfiles")
   set(cnh_args bunchof abc -a "${author}")
   set(expect_exit 2)
 
+elseif(CASE STREQUAL "numfiles_above_limit")
+  # The limit of bunchof (CNH-39): nothing is created.
+  set(cnh_args bunchof 1001 --ext=.py -a "${author}")
+  set(expect_exit 2)
+
 elseif(CASE STREQUAL "invalid_file_name")
   set(cnh_args this "bad name" -a "${author}")
   set(expect_exit 2)

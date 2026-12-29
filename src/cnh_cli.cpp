@@ -19,7 +19,7 @@ const char USAGE[] =
     Usage:
       cnh this <filename> [-a <author>] [-d <desc>] [--cr | --crs=<holder>] [--force] [--no-prompt]
       cnh these <filenames>... [-a <author>] [--cr | --crs=<holder>] [--force] [--no-prompt]
-      cnh bunchof <numfiles> [--ext=<fileext>] [-a <author>] [--cr | --crs=<holder>] [--force] [--no-prompt]
+      cnh bunchof <numfiles> [--ext=<fileext>] [--max-files=<n>] [-a <author>] [--cr | --crs=<holder>] [--force] [--no-prompt]
       cnh (-h | --help)
       cnh --version
 
@@ -32,6 +32,7 @@ const char USAGE[] =
       --cr                            Add copyright line (holder: $CNH_COPYRIGHT or author).
       --crs=<holder>                  Add copyright line for <holder> ({year} = custom line).
       --ext=<fileext>                 File extension [default: .cpp]
+      --max-files=<n>                 Most files bunchof may create [default: 1000]
       --force                         Replace existing files without asking.
       --no-prompt                     Never ask: skip existing files (unless --force) and
                                       leave out the header of unknown file types.
@@ -67,17 +68,18 @@ bool boolOf(const std::map<std::string, docopt::value>& args, const std::string&
 }
 
 // The whole text must be a non-negative whole number that fits in an int:
-// "abc", "5abc", "-1" and "99999999999999" are all rejected.
-int parseNumFiles(const std::string& text) {
+// "abc", "5abc", "-1" and "99999999999999" are all rejected. `what` names the
+// value in the error.
+int parseCount(const std::string& text, const std::string& what) {
     int parsed = 0;
     const char* first = text.data();
     const char* last = first + text.size();
     auto [end, ec] = std::from_chars(first, last, parsed);
     if (ec == std::errc::result_out_of_range) {
-        throw usage_error("number of files '" + text + "' is out of range.");
+        throw usage_error(what + " '" + text + "' is out of range.");
     }
     if (ec != std::errc() || end != last || parsed < 0) {
-        throw usage_error("invalid number of files '" + text + "': it must be a non-negative whole number.");
+        throw usage_error("invalid " + what + " '" + text + "': it must be a non-negative whole number.");
     }
     return parsed;
 }
@@ -96,7 +98,14 @@ arguments parseArguments(const std::map<std::string, docopt::value>& args) {
 
     int numOfFiles = 0;
     if (valueOf(args, "<numfiles>").isString()) {
-        numOfFiles = parseNumFiles(stringOf(args, "<numfiles>"));
+        numOfFiles = parseCount(stringOf(args, "<numfiles>"), "number of files");
+        // A typing error must not fill the directory with files
+        const docopt::value maxValue = valueOf(args, "--max-files");
+        const int maxFiles = maxValue.isString() ? parseCount(maxValue.asString(), "--max-files value") : DEFAULT_MAX_FILES;
+        if (numOfFiles > maxFiles) {
+            throw usage_error("bunchof creates at most " + std::to_string(maxFiles) + " files, but " +
+                              std::to_string(numOfFiles) + " were requested: raise the limit with --max-files=<n>.");
+        }
     }
 
     arguments parsed = init(
