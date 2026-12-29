@@ -5,7 +5,7 @@
 #         -P CliGoldenTest.cmake
 #
 # Runs the built cnh once in a fresh directory, WORK_DIR/<case>/run, with an
-# empty stdin (as in an IDE task or a CI step), a fixed author (-a), the
+# empty stdin (as in an IDE task or a CI step) unless the case gives one, a fixed author (-a), the
 # templates of the source tree (CNH_TEMPLATES) and CNH_COPYRIGHT unset. Then:
 #
 #   1. checks the exit code, and stderr or stdout where a case gives a pattern;
@@ -51,8 +51,6 @@ set(author "Jane Doe")
 set(case_dir "${WORK_DIR}/${CASE}")
 set(golden "${GOLDEN_DIR}/${CASE}")
 file(REMOVE_RECURSE "${case_dir}")
-set(empty_stdin "${case_dir}/empty_stdin.txt")
-file(WRITE "${empty_stdin}" "")
 
 get_filename_component(exe_name "${CNH_EXE}" NAME)
 
@@ -76,7 +74,10 @@ set(cnh_args "")
 set(expect_exit 0)
 set(stderr_regex "")     # if set, stderr is matched against it instead of golden
 set(stdout_regex "")     # if set, stdout must also match it
-set(original_content "") # if set, run_dir/a.py is created with it and must keep it
+set(original_content "") # if set, original_file is created with it and must keep it
+set(original_file a.py)
+set(expect_replaced OFF) # ON: the original content must be gone instead
+set(stdin_content "")
 
 if(CASE STREQUAL "this_py")
   set(cnh_args this a.py -a "${author}")
@@ -88,6 +89,10 @@ elseif(CASE STREQUAL "this_desc_cr")
 elseif(CASE STREQUAL "this_crs")
   # A holder ending with a dot must not give a doubled period.
   set(cnh_args this a.py -a "${author}" "--crs=Acme Inc.")
+
+elseif(CASE STREQUAL "this_hplusplus")
+  # "+" is accepted in the extension (CNH-26): h++.tpl is used.
+  set(cnh_args this x.h++ -a "${author}")
 
 elseif(CASE STREQUAL "these_three")
   set(cnh_args these a.py b.js c.cpp -a "${author}")
@@ -101,14 +106,33 @@ elseif(CASE STREQUAL "bunchof_upper_ext")
   set(cnh_args bunchof 1 --ext=.PY -a "${author}")
 
 elseif(CASE STREQUAL "unknown_ext_closed_stdin")
-  # The header prompt ends at end of input (CNH-13): the file has no header.
+  # stdin is not a terminal, so nothing is asked (CNH-30): the file has no header.
   set(cnh_args this notes.xyz -a "${author}")
 
 elseif(CASE STREQUAL "existing_file_closed_stdin")
-  # The overwrite prompt at end of input means "no" (CNH-21): a.py is kept.
+  # stdin is not a terminal, so nothing is asked (CNH-30): a.py is kept.
   set(cnh_args this a.py -a "${author}")
   set(original_content "old\n")
-  set(stdout_regex "skipped a\\.py")
+
+elseif(CASE STREQUAL "existing_file_piped_yes")
+  # echo y | cnh this a.py: a pipe is not a terminal either, the answer is not read.
+  set(cnh_args this a.py -a "${author}")
+  set(original_content "old\n")
+  set(stdin_content "y\n")
+
+elseif(CASE STREQUAL "existing_file_no_prompt")
+  set(cnh_args this a.py -a "${author}" --no-prompt)
+  set(original_content "old\n")
+
+elseif(CASE STREQUAL "existing_file_force")
+  set(cnh_args this a.py -a "${author}" --force)
+  set(original_content "old\n")
+  set(expect_replaced ON)
+
+elseif(CASE STREQUAL "bunchof_existing_file")
+  set(cnh_args bunchof 2 --ext=.py -a "${author}")
+  set(original_content "old\n")
+  set(original_file File1.py)
 
 elseif(CASE STREQUAL "parent_templates_ignored")
   # cnh runs in myproject/app/ next to templates that claim the py suffix, where
@@ -140,21 +164,34 @@ elseif(CASE STREQUAL "missing_templates")
   set(expect_exit 1)
   set(stderr_regex "^cnh: cannot find the template directory\\. Looked in:")
 
+elseif(CASE STREQUAL "missing_argument")
+  # docopt rejects the command line: the reason and the usage text go to stderr.
+  set(cnh_args this)
+  set(expect_exit 2)
+  set(stderr_regex "^cnh: [^\n]+\nCode Now Here.*Usage:")
+
 elseif(CASE STREQUAL "invalid_numfiles")
   set(cnh_args bunchof abc -a "${author}")
-  set(expect_exit 1)
+  set(expect_exit 2)
+
+elseif(CASE STREQUAL "numfiles_above_limit")
+  # The limit of bunchof (CNH-39): nothing is created.
+  set(cnh_args bunchof 1001 --ext=.py -a "${author}")
+  set(expect_exit 2)
 
 elseif(CASE STREQUAL "invalid_file_name")
   set(cnh_args this "bad name" -a "${author}")
-  set(expect_exit 1)
+  set(expect_exit 2)
 
 else()
   message(FATAL_ERROR "Case '${CASE}' is listed in CliGoldenCases.cmake but not defined here")
 endif()
 
+set(stdin_file "${case_dir}/stdin.txt")
+file(WRITE "${stdin_file}" "${stdin_content}")
 file(MAKE_DIRECTORY "${run_dir}")
 if(NOT original_content STREQUAL "")
-  file(WRITE "${run_dir}/a.py" "${original_content}")
+  file(WRITE "${run_dir}/${original_file}" "${original_content}")
 endif()
 
 # ---------------------------------------------------------------------------
@@ -174,7 +211,7 @@ set(ENV{CNH_EXTDATA} "${EXTDATA}")
 execute_process(
   COMMAND "${cnh}" ${cnh_args}
   WORKING_DIRECTORY "${run_dir}"
-  INPUT_FILE "${empty_stdin}"
+  INPUT_FILE "${stdin_file}"
   RESULT_VARIABLE rc
   OUTPUT_VARIABLE out
   ERROR_VARIABLE err
@@ -192,7 +229,7 @@ endfunction()
 function(normalize var)
   set(text "${${var}}")
   string(REPLACE "\r\n" "\n" text "${text}")
-  # "%a %b %d %H:%M:%S %Y", as written by ICommandBehavior::RegisterDateOfCreation.
+  # "%a %b %d %H:%M:%S %Y", as written by cnh::FileCreator.
   string(REGEX REPLACE
          "[A-Z][a-z][a-z] [A-Z][a-z][a-z] [0-9][0-9] [0-9][0-9]:[0-9][0-9]:[0-9][0-9] [0-9][0-9][0-9][0-9]"
          "<DATE>" text "${text}")
@@ -257,11 +294,15 @@ if(NOT stdout_regex STREQUAL "" AND NOT out MATCHES "${stdout_regex}")
 endif()
 if(NOT original_content STREQUAL "")
   set(kept "")
-  if(EXISTS "${run_dir}/a.py")
-    file(READ "${run_dir}/a.py" kept)
+  if(EXISTS "${run_dir}/${original_file}")
+    file(READ "${run_dir}/${original_file}" kept)
   endif()
-  if(NOT kept STREQUAL original_content)
-    add_failure("the existing a.py was changed; it now contains:\n${kept}")
+  if(expect_replaced)
+    if(kept STREQUAL original_content)
+      add_failure("the existing ${original_file} was not replaced")
+    endif()
+  elseif(NOT kept STREQUAL original_content)
+    add_failure("the existing ${original_file} was changed; it now contains:\n${kept}")
   endif()
 endif()
 

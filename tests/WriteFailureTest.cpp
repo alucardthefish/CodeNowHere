@@ -4,7 +4,8 @@
 // Created: Tue Dec  8 2026
 // Description: Unit tests for failed file creation (CNH-16): render and write
 //              errors propagate, no empty file is left behind, only files that
-//              were really written are counted, and CreateCode returns 1.
+//              were really written are counted, and CreateCode returns 1 (2 for
+//              an invalid name).
 //              Also checks that a written file ends with one newline (CNH-23).
 // ****************************************************************************
 
@@ -20,9 +21,11 @@
 #include <vector>
 
 #include "../headers/BunchFileBehavior.h"
+#include "../headers/FileCreator.h"
 #include "../headers/ICommandBehavior.h"
 #include "../headers/ManyFileBehavior.h"
 #include "../headers/OnlyFileBehavior.h"
+#include "../headers/Prompter.h"
 #include "../headers/cnh_structs.h"
 #include "../headers/cnhengine.h"
 
@@ -31,6 +34,7 @@
 namespace {
 
 namespace fs = std::filesystem;
+using Status = cnh::CreateResult::Status;
 
 // Renders every file it is given: the template only uses values that are always set.
 const char kGoodTemplate[] = "!!cnh {\"suffix\":[\"py\",\"js\"]}\nFile: {{ cnh_file }}\nAuthor: {{ cnh_name }}\n";
@@ -51,7 +55,7 @@ const char kBlankTemplate[] = "!!cnh {\"suffix\":\"blank\"}\n\n  \n{% if false %
 
 void setEnv(const char* name, const std::optional<std::string>& value) {
 #ifdef _WIN32
-    _putenv_s(name, value ? value->c_str() : "");   // "" removes the variable
+    _putenv_s(name, value ? value->c_str() : ""); // "" removes the variable
 #else
     if (value) {
         setenv(name, value->c_str(), 1);
@@ -83,7 +87,7 @@ void writeFile(const fs::path& file, const std::string& content) {
     out << content;
 }
 
-// `text` as WriteFile puts it on disk: lines end with "\r\n" on Windows, "\n" elsewhere.
+// `text` as FileCreator puts it on disk: lines end with "\r\n" on Windows, "\n" elsewhere.
 std::string withNativeLineEndings(const std::string& text) {
 #ifdef _WIN32
     std::string native;
@@ -103,11 +107,12 @@ bool contains(const std::string& text, const std::string& part) {
     return text.find(part) != std::string::npos;
 }
 
-// Only to reach WriteFile directly
-class WriteOnlyBehavior : public ICommandBehavior {
-public:
-    int CreateCode() override { return 0; }
-};
+// Creates `fileName` as author Joe, replacing an existing file. The name is not checked.
+cnh::CreateResult createFile(const std::string& fileName) {
+    cnh::FileCreator creator(cnh::RunOptions{"Joe", "", std::nullopt});
+    cnh::FixedPrompter prompter(true);
+    return creator.createFile({fileName, false}, prompter);
+}
 
 // Runs in a fresh work directory, with CNH_TEMPLATES pointing at the fixture
 // templates: good.tpl (py, js), broken.tpl (brk, does not render) and the
@@ -149,10 +154,10 @@ protected:
 
     // Runs CreateCode, capturing what it prints.
     int run(ICommandBehavior& behavior, const cnh::arguments& args) {
-        behavior.feed(args);
+        cnh::FixedPrompter prompter(false);
         ::testing::internal::CaptureStdout();
         ::testing::internal::CaptureStderr();
-        const int rc = behavior.CreateCode();
+        const int rc = behavior.CreateCode(args, prompter);
         err_ = ::testing::internal::GetCapturedStderr();
         out_ = ::testing::internal::GetCapturedStdout();
         return rc;
@@ -185,32 +190,23 @@ TEST_F(WriteFailureTest, RenderingAMissingTemplateThrows) {
     EXPECT_THROW(engine.RenderFile((templates_ / "no_such.tpl").string()), std::runtime_error);
 }
 
-// ------------------------------------------------------------------- WriteFile
+// ------------------------------------------------------------------ createFile
 
-TEST_F(WriteFailureTest, WriteFileThrowsWhenThePathCannotBeOpened) {
-    WriteOnlyBehavior behavior;
-    behavior.feed(cnh::initForOptionThis("no_such_dir/x.py", "Joe", "", false));
-    try {
-        behavior.WriteFile();
-        FAIL() << "expected std::runtime_error";
-    } catch (const std::runtime_error& e) {
-        EXPECT_TRUE(contains(e.what(), "cannot open for writing")) << e.what();
-    }
+TEST_F(WriteFailureTest, CreateFileFailsWhenThePathCannotBeOpened) {
+    const auto result = createFile("no_such_dir/x.py");
+    EXPECT_EQ(Status::Failed, result.status);
+    EXPECT_TRUE(contains(result.error, "cannot open for writing")) << result.error;
     EXPECT_FALSE(fs::exists(work_ / "no_such_dir"));
 }
 
-TEST_F(WriteFailureTest, WriteFileCreatesNoFileWhenRenderingFails) {
-    WriteOnlyBehavior behavior;
-    behavior.feed(cnh::initForOptionThis("bad.brk", "Joe", "", false));
-    EXPECT_THROW(behavior.WriteFile(), std::runtime_error);
+TEST_F(WriteFailureTest, CreateFileCreatesNoFileWhenRenderingFails) {
+    EXPECT_EQ(Status::Failed, createFile("bad.brk").status);
     EXPECT_FALSE(fs::exists(work_ / "bad.brk"));
 }
 
-TEST_F(WriteFailureTest, WriteFileReplacesExistingContent) {
+TEST_F(WriteFailureTest, CreateFileReplacesExistingContent) {
     writeFile(work_ / "ok.py", "OLD CONTENT\nOLD CONTENT\nOLD CONTENT\n");
-    WriteOnlyBehavior behavior;
-    behavior.feed(cnh::initForOptionThis("ok.py", "Joe", "", false));
-    behavior.WriteFile();
+    EXPECT_EQ(Status::Created, createFile("ok.py").status);
     const std::string content = readFile(work_ / "ok.py");
     EXPECT_TRUE(contains(content, "File: ok.py")) << content;
     EXPECT_FALSE(contains(content, "OLD CONTENT")) << content;
@@ -218,28 +214,24 @@ TEST_F(WriteFailureTest, WriteFileReplacesExistingContent) {
 
 // A generated file ends with exactly one newline and no blank last line, and its lines
 // end with "\r\n" on Windows and "\n" elsewhere, whatever the template uses (CNH-23).
-TEST_F(WriteFailureTest, WriteFileEndsWithExactlyOneNewline) {
+TEST_F(WriteFailureTest, CreateFileEndsWithExactlyOneNewline) {
     const std::vector<std::pair<std::string, std::string>> cases = {
-        {"ok.py", "File: ok.py\nAuthor: Joe\n"},      // template ends with one newline
-        {"x.trl", "File: x.trl\n"},                   // template ends with blank lines
-        {"x.noeol", "File: x.noeol\n"},               // template has no final newline
-        {"x.crlf", "File: x.crlf\nAuthor: Joe\n"},    // template has CRLF line endings
-        {"x.crlf2", "File: x.crlf2\nAuthor: Joe\n"},  // template has "\r\r\n" line endings
+        {"ok.py", "File: ok.py\nAuthor: Joe\n"},     // template ends with one newline
+        {"x.trl", "File: x.trl\n"},                  // template ends with blank lines
+        {"x.noeol", "File: x.noeol\n"},              // template has no final newline
+        {"x.crlf", "File: x.crlf\nAuthor: Joe\n"},   // template has CRLF line endings
+        {"x.crlf2", "File: x.crlf2\nAuthor: Joe\n"}, // template has "\r\r\n" line endings
     };
     for (const auto& [fileName, expected] : cases) {
         SCOPED_TRACE(fileName);
-        WriteOnlyBehavior behavior;
-        behavior.feed(cnh::initForOptionThis(fileName, "Joe", "", false));
-        behavior.WriteFile();
+        EXPECT_EQ(Status::Created, createFile(fileName).status);
         EXPECT_EQ(withNativeLineEndings(expected), readBytes(work_ / fileName));
     }
 }
 
 // Output that is blank throughout gives an empty file, not a file with one blank line.
-TEST_F(WriteFailureTest, WriteFileCreatesAnEmptyFileForBlankOutput) {
-    WriteOnlyBehavior behavior;
-    behavior.feed(cnh::initForOptionThis("x.blank", "Joe", "", false));
-    behavior.WriteFile();
+TEST_F(WriteFailureTest, CreateFileCreatesAnEmptyFileForBlankOutput) {
+    EXPECT_EQ(Status::Created, createFile("x.blank").status);
     ASSERT_TRUE(fs::exists(work_ / "x.blank"));
     EXPECT_EQ("", readBytes(work_ / "x.blank"));
 }
@@ -263,9 +255,9 @@ TEST_F(WriteFailureTest, ThisReportsARenderFailureOnStderrAndReturnsOne) {
     EXPECT_FALSE(fs::exists(work_ / "bad.brk"));
 }
 
-TEST_F(WriteFailureTest, ThisReturnsOneForAnInvalidFileName) {
+TEST_F(WriteFailureTest, ThisReturnsTwoForAnInvalidFileName) {
     OnlyFileBehavior behavior;
-    EXPECT_EQ(1, run(behavior, cnh::initForOptionThis("../x.py", "Joe", "", false)));
+    EXPECT_EQ(2, run(behavior, cnh::initForOptionThis("../x.py", "Joe", "", false)));
     EXPECT_TRUE(contains(err_, "cnh: ../x.py: not a valid file name")) << err_;
 }
 
@@ -285,10 +277,11 @@ TEST_F(WriteFailureTest, TheseCountsOnlyTheFilesThatWereCreated) {
     EXPECT_FALSE(fs::exists(work_ / "bad.brk"));
 }
 
-TEST_F(WriteFailureTest, TheseCountsAnInvalidFileNameAsAFailure) {
+TEST_F(WriteFailureTest, TheseReturnsTwoForAnInvalidFileNameAndCreatesTheOthers) {
     ManyFileBehavior behavior;
-    EXPECT_EQ(1, run(behavior, cnh::initForOptionThese({"ok.py", "a/b.py"}, "Joe", false)));
-    EXPECT_TRUE(contains(out_, "Output: 1/2 files were created")) << out_;
+    // 2 also when another file fails with 1
+    EXPECT_EQ(2, run(behavior, cnh::initForOptionThese({"ok.py", "a/b.py", "bad.brk"}, "Joe", false)));
+    EXPECT_TRUE(contains(out_, "Output: 1/3 files were created")) << out_;
     EXPECT_TRUE(contains(err_, "cnh: a/b.py: not a valid file name")) << err_;
 }
 
@@ -321,9 +314,48 @@ TEST_F(WriteFailureTest, BunchReturnsZeroWhenEveryFileIsCreated) {
 
 TEST_F(WriteFailureTest, BunchRejectsAnExtensionWithoutADot) {
     BunchFileBehavior behavior;
-    EXPECT_EQ(1, run(behavior, cnh::initForOptionBunch(2, "py", "Joe", false)));
+    EXPECT_EQ(2, run(behavior, cnh::initForOptionBunch(2, "py", "Joe", false)));
     EXPECT_TRUE(contains(err_, "--ext must start with a dot")) << err_;
     EXPECT_FALSE(fs::exists(work_ / "File1py"));
+}
+
+TEST_F(WriteFailureTest, BunchAcceptsAnExtensionWithPlus) {
+    writeFile(templates_ / "plus.tpl", "!!cnh {\"suffix\":\"h++\"}\nFile: {{ cnh_file }}\n");
+    BunchFileBehavior behavior;
+    EXPECT_EQ(0, run(behavior, cnh::initForOptionBunch(1, ".h++", "Joe", false)));
+    EXPECT_EQ("File: File1.h++\n", readFile(work_ / "File1.h++"));
+}
+
+// ------------------------------------------------------------- path traversal
+
+// No command writes outside the current directory (CNH-26).
+TEST_F(WriteFailureTest, PathsAreRejectedInEveryMode) {
+    const std::vector<std::string> paths = {
+        "../x.py",
+        "a/../../x.py",
+        "/tmp/x.py",
+        "C:\\x.py",
+        "..\\x.py",
+        "src/foo.cpp",
+    };
+    for (const auto& path : paths) {
+        SCOPED_TRACE(path);
+        const std::string expected = "cnh: " + path + ": not a valid file name: file names must not contain path separators";
+
+        OnlyFileBehavior only;
+        EXPECT_EQ(2, run(only, cnh::initForOptionThis(path, "Joe", "", false)));
+        EXPECT_TRUE(contains(err_, expected)) << err_;
+
+        ManyFileBehavior many;
+        EXPECT_EQ(2, run(many, cnh::initForOptionThese({path}, "Joe", false)));
+        EXPECT_TRUE(contains(err_, expected)) << err_;
+
+        BunchFileBehavior bunch;
+        EXPECT_EQ(2, run(bunch, cnh::initForOptionBunch(1, "." + path, "Joe", false)));
+        EXPECT_TRUE(contains(err_, "--ext may contain only")) << err_;
+    }
+    EXPECT_TRUE(fs::is_empty(work_));
+    EXPECT_FALSE(fs::exists(root_ / "x.py"));
 }
 
 } // namespace

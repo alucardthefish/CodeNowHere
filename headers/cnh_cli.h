@@ -18,20 +18,24 @@
 
 namespace cnh {
 
-    // Thrown when the command line is well formed but a value is not acceptable
-    // (an empty --crs, a <numfiles> that is not a non-negative whole number).
-    // main reports it and stops the run before anything is written.
-    struct usage_error : std::invalid_argument {
-        using std::invalid_argument::invalid_argument;
-    };
+// Thrown when the command line is well formed but a value is not acceptable
+// (an empty --crs, a <numfiles> that is not a non-negative whole number or is
+// above --max-files).
+// main reports it and stops the run before anything is written.
+struct usage_error : std::invalid_argument {
+    using std::invalid_argument::invalid_argument;
+};
 
-    extern const char USAGE[];
-    extern const char VERSION[];
+// The --max-files limit of bunchof when `args` has none; the usage text states the same.
+constexpr int DEFAULT_MAX_FILES = 1000;
 
-    // Validates the values docopt parsed from the command line and builds the
-    // arguments structure. Throws cnh::usage_error on an invalid value.
-    arguments parseArguments(const std::map<std::string, docopt::value>& args);
+extern const char USAGE[];
+extern const char VERSION[];
 
-} // cnh namespace
+// Validates the values docopt parsed from the command line and builds the
+// arguments structure. Throws cnh::usage_error on an invalid value.
+arguments parseArguments(const std::map<std::string, docopt::value>& args);
+
+} // namespace cnh
 
 #endif

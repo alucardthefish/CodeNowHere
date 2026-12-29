@@ -34,6 +34,8 @@ endforeach()
 add_executable(
     AllTests
     AllTests.cpp
+    CreateFileTest.cpp
+    LegacyGeneratorTest.cpp
     TemplatePipelineTest.cpp
     TemplateDiscoveryTest.cpp
     ResourceLookupTest.cpp
@@ -44,14 +46,11 @@ add_executable(
     StaleDataTest.cpp
     LowerCaseTest.cpp
     PaddingHelpersTest.cpp
-    ../src/ICommandBehavior.cpp ../src/OnlyFileBehavior.cpp ../src/Helper.cpp ../src/cnh_structs.cpp ../src/injawrap.cpp ../src/cnhengine.cpp
-    ../src/ManyFileBehavior.cpp ../src/BunchFileBehavior.cpp ../src/CodeNowHere.cpp ../src/cnh_cli.cpp
 )
 target_link_libraries(
     AllTests
     GTest::gtest_main
-    docopt
-    inja
+    cnh_core
     cnh_warnings
 )
 # Fallback resource locations for running AllTests by hand from any directory.
@@ -74,6 +73,13 @@ gtest_discover_tests(
     WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
     DISCOVERY_TIMEOUT 60
 )
+
+# cnh --version prints the version of the project() call (CNH-25).
+string(REPLACE "." "[.]" CNH_VERSION_REGEX "${PROJECT_VERSION}")
+add_test(NAME Version.MatchesProjectVersion COMMAND cnh --version)
+set_tests_properties(Version.MatchesProjectVersion PROPERTIES
+    PASS_REGULAR_EXPRESSION "^CodeNowHere ${CNH_VERSION_REGEX}\r?\n$"
+    TIMEOUT 30)
 
 # End-to-end test of templates with an unusable header (CNH-17).
 add_test(
@@ -184,6 +190,16 @@ add_test(
             -P ${CMAKE_CURRENT_SOURCE_DIR}/e2e/ReadmeUsageTest.cmake
 )
 set_tests_properties(Docs.ReadmeUsageMatchesHelp PROPERTIES TIMEOUT 30)
+
+# The script with which the Windows installer edits PATH (CNH-33).
+if(WIN32)
+    add_test(
+        NAME Installer.EditPathRestoresPath
+        COMMAND powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass
+                -File ${CMAKE_CURRENT_SOURCE_DIR}/package/edit_path_test.ps1
+    )
+    set_tests_properties(Installer.EditPathRestoresPath PROPERTIES TIMEOUT 300)
+endif()
 
 # With CNH_SANITIZE, the end-to-end tests above run cnh with these sanitizer
 # options (CNH-34). A sanitizer report then ends cnh with exit code 86 instead

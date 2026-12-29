@@ -6,63 +6,27 @@
 // ****************************************************************************
 
 #include "../headers/BunchFileBehavior.h"
-#include <filesystem>
+#include "../headers/FileCreator.h"
+#include "../headers/Helper.h"
+#include "../headers/RunReport.h"
 #include <iostream>
-#include <regex>
-#include <string>
-#include <system_error>
 
-using std::cerr;
-using std::cout;
-using std::string;
-
-int  BunchFileBehavior::CreateCode() {
-
-    const string ext = Helper::toLowerAscii(bunchExt);
-
-    if (!ValidateExt(ext))
-    {
-        cerr << "cnh: the extension option --ext must start with a dot. For instance: '.py'\n";
-        return 1;
+int BunchFileBehavior::CreateCode(const cnh::arguments& args, cnh::Prompter& prompter) {
+    const std::string ext = Helper::toLowerAscii(args.bunchExt);
+    const std::string extError = Helper::bunchExtError(ext);
+    if (!extError.empty()) {
+        std::cerr << "cnh: " << extError << '\n';
+        return cnh::EXIT_USAGE;
     }
 
-    bool isUnknownFile = !engine.IsFileExtensionTypeSupported(ext);
-    if (isUnknownFile && !Helper::RequireHeaderAssistance(fileName, comment, commentClosureOpt)) {
-        // No header wanted (or no input left): write the files without comment markers.
-        comment.clear();
-        commentClosureOpt.clear();
+    cnh::FileCreator creator(cnh::makeRunOptions(args));
+    // The header question is asked once, for the whole bunch, and an existing file is never asked about.
+    cnh::FixedPrompter answers(args.force, creator.isKnownType(ext) ? std::nullopt : prompter.askCommentStyle(""));
+    cnh::RunReport report;
+    for (int i = 1; i <= args.numFiles; ++i) {
+        const std::string fileName = "File" + std::to_string(i) + ext;
+        // bunchExtError, which allows more than the check of file names, has checked the extension
+        report.add(fileName, creator.createFile({fileName, false}, answers));
     }
-
-    bool anyFailed = false;
-    for (int i = 0; i < numOfFiles; i++)
-    {
-        string mFileName = "File";
-        mFileName += std::to_string(i+1);
-        mFileName += ext;
-
-        fileName = mFileName;
-
-        std::error_code ec;
-        if (!std::filesystem::exists(fileName, ec)) { // File is created only if it doesn't already exist
-            // The header question was asked once above, for the whole bunch
-            if (!CreateOneFile(false)) {
-                anyFailed = true;
-            }
-        } // ends if exists
-    } // ends for
-
-    return anyFailed ? 1 : 0;
-}
-
-
-bool BunchFileBehavior::ValidateExt(const string& ext) {
-    bool result = false;
-	try {
-		std::regex re("^\\.([A-Za-z0-9_-]*)$");
-		std::smatch match;
-		result = std::regex_search(ext, match, re) && (match.size() > 1);
-	} catch (const std::regex_error& e) {
-		cout << "Error:" << e.what() << '\n';
-	}
-	return result;
+    return report.exitCode();
 }

@@ -17,8 +17,8 @@
 
 ## Continuous Integration
 
-* Every push and pull request runs the [CI workflow](workflows/ci.yml): it builds the project and runs the whole GoogleTest suite with `ctest` on Linux, Windows and macOS. It also runs clang-tidy and cppcheck; the [README](../README.md#static-analysis-clang-tidy--cppcheck) explains how to run them locally.
-* A pull request may be merged into `master` only when the CI checks pass. Branch protection on `master` should require the `build-test (ubuntu-latest)`, `build-test (windows-latest)`, `build-test (macos-latest)` and `static-analysis (clang-tidy + cppcheck)` checks.
+* Every push and pull request runs the [CI workflow](workflows/ci.yml): it builds the project and runs the whole GoogleTest suite with `ctest` on Linux, Windows and macOS. It also runs clang-tidy and cppcheck, and checks the formatting with clang-format; the README explains how to run [the static analysis](../README.md#static-analysis-clang-tidy--cppcheck) and [clang-format](../README.md#code-formatting-clang-format) locally.
+* A pull request may be merged into `master` only when the CI checks pass. Branch protection on `master` should require the `build-test (ubuntu-latest)`, `build-test (windows-latest)`, `build-test (macos-latest)`, `static-analysis (clang-tidy + cppcheck)` and `format (clang-format)` checks.
 * Run the tests locally before opening a pull request:
 
 ```bash

@@ -16,6 +16,9 @@
 #elif defined(__APPLE__)
 #  include <mach-o/dyld.h>
 #endif
+#if !defined(_WIN32)
+#  include <unistd.h>
+#endif
 
 #include "../headers/Helper.h"
 #include <algorithm>
@@ -28,7 +31,6 @@
 #include <system_error>
 #include <utility>
 
-using std::cout;
 using std::istream;
 using std::ostream;
 using std::string;
@@ -182,19 +184,63 @@ string Helper::toLowerAscii(string text) {
     return text;
 }
 
-bool Helper::validateFileName(const string& fileName)
-// validateFileName: receives the file name string and evaluates if its a correct format
-// returns: true if is correct false otherwise.
-{
-    bool result = false;
-    try {
-        std::regex re("^[A-Za-z0-9_-]*(\\.)?[A-Za-z0-9]*(\\.)[A-Za-z0-9]+$");
-        std::smatch match;
-        result = std::regex_search(fileName, match, re) && (match.size() > 1);
-    } catch (const std::regex_error& e) {
-        cout << "ERROR: syntax error in the regular expresion:" << e.what() << '\n';
+bool Helper::isAsciiAlnum(char c) {
+    return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9');
+}
+
+string Helper::fileNameError(const string& fileName) {
+    if (fileName.empty()) {
+        return "the file name is empty";
     }
-    return result;
+    // The character check below would also reject separators; this gives a better message.
+    if (fileName.find_first_of("/\\") != string::npos) {
+        return "file names must not contain path separators; cnh creates files in the current directory";
+    }
+    // The allow-list. It also keeps out drive letters and NTFS streams ("C:x.py").
+    const auto isAllowed = [](char c) { return isAsciiAlnum(c) || c == '_' || c == '-' || c == '+' || c == '.'; };
+    if (!std::all_of(fileName.begin(), fileName.end(), isAllowed)) {
+        return "file names may contain only the letters A-Z and a-z, digits, '_', '-', '.' and, in the extension, '+'";
+    }
+
+    const size_t lastDot = fileName.rfind('.');
+    if (lastDot == string::npos || lastDot + 1 == fileName.size()) {
+        return "a file extension is required, as in 'name.ext'";
+    }
+    if (std::count(fileName.begin(), fileName.end(), '.') > 2) {
+        return "too many dots; a file name may have at most two, as in 'name.test.js'";
+    }
+    if (fileName.find('+') < lastDot) {
+        return "'+' is only allowed in the extension, as in 'name.h++'";
+    }
+    if (fileName.find_first_of("_-", fileName.find('.')) != string::npos) {
+        return "'_' and '-' are only allowed before the first dot";
+    }
+    return "";
+}
+
+bool Helper::validateFileName(const string& fileName) {
+    return fileNameError(fileName).empty();
+}
+
+string Helper::bunchExtError(const string& ext) {
+    if (!ext.starts_with('.')) {
+        return "the extension option --ext must start with a dot. For instance: '.py'";
+    }
+    const auto isAllowed = [](char c) { return isAsciiAlnum(c) || c == '_' || c == '-' || c == '+'; };
+    if (!std::all_of(ext.begin() + 1, ext.end(), isAllowed)) {
+        return "the extension option --ext may contain only letters, digits, '_', '-' and '+' after the dot";
+    }
+    return "";
+}
+
+bool Helper::stdinIsTerminal() {
+#if defined(_WIN32)
+    // Not _isatty: it is also true for other character devices, such as NUL.
+    DWORD mode = 0;
+    return GetConsoleMode(GetStdHandle(STD_INPUT_HANDLE), &mode) != 0;
+#else
+    return isatty(STDIN_FILENO) != 0;
+#endif
 }
 
 bool Helper::isYes(string answer, const string& dflt) {
@@ -222,7 +268,6 @@ bool Helper::readNonEmpty(string& value, istream& in, ostream& out) {
     return false;
 }
 
-
 string Helper::getExtension(const string& fileName) {
     size_t dotPosition = fileName.rfind('.');
     if (dotPosition == string::npos) {
@@ -233,21 +278,19 @@ string Helper::getExtension(const string& fileName) {
 
 string Helper::getNameOfFile(const string& fileName) {
     string name;
-	size_t dotPosition = fileName.rfind('.');
-	name = fileName.substr(0, dotPosition);
+    size_t dotPosition = fileName.rfind('.');
+    name = fileName.substr(0, dotPosition);
     return name;
 }
 
-
-
 void Helper::replaceClassName(string& className, const string& fileName) {
-	const string CLASSNAMETMPL = "HelloWorld";
-	size_t si_ze = CLASSNAMETMPL.length();
-	string nameFile = getNameOfFile(fileName);
-	size_t poss = className.find(CLASSNAMETMPL);
-	if (poss != string::npos) {
-		className.replace(poss, si_ze, nameFile);
-	}
+    const string CLASSNAMETMPL = "HelloWorld";
+    size_t si_ze = CLASSNAMETMPL.length();
+    string nameFile = getNameOfFile(fileName);
+    size_t poss = className.find(CLASSNAMETMPL);
+    if (poss != string::npos) {
+        className.replace(poss, si_ze, nameFile);
+    }
 }
 
 string Helper::getDataPath() {
@@ -300,7 +343,7 @@ string Helper::buildCopyrightLine(int year, const string& holderOrLine) {
 }
 
 string Helper::getEnvCopyrightHolder() {
-    const char *envValue = std::getenv("CNH_COPYRIGHT");
+    const char* envValue = std::getenv("CNH_COPYRIGHT");
     if (envValue == nullptr) {
         return "";
     }
@@ -311,13 +354,13 @@ string Helper::getEnvCopyrightHolder() {
     return value;
 }
 
-bool Helper::RequireHeaderAssistance(const string& fileName, string &initCommentChar, string &finalCommentChar,
+bool Helper::RequireHeaderAssistance(const string& fileName, string& initCommentChar, string& finalCommentChar,
                                      istream& in, ostream& out) {
     out << "The program does not recognize the extension associated to the file: '" << fileName;
     out << "'. Do you want to add a header comment to this unknown file (Y/n): ";
     std::optional<bool> wantsHeader = questionReceptor("y", in);
     if (!wantsHeader) {
-        out << '\n';    // input ended: no header
+        out << '\n'; // input ended: no header
         return false;
     }
     if (!*wantsHeader) {
@@ -350,4 +393,3 @@ bool Helper::RequireHeaderAssistance(const string& fileName, string &initComment
     finalCommentChar = closing;
     return true;
 }
-

@@ -1,7 +1,7 @@
-// **************************************************************************** 
-// File: CodeNowHere.h 
-// Author: Sergio Ortiz Paz 
-// Created: Mon Dec 23 22:12:55 2019 
+// ****************************************************************************
+// File: CodeNowHere.h
+// Author: Sergio Ortiz Paz
+// Created: Mon Dec 23 22:12:55 2019
 // Description: Class in charge of control console flow
 // ****************************************************************************
 #ifndef CODENOWHERE_H
@@ -16,17 +16,16 @@
 #include <memory>
 
 class CodeNowHere {
-    private:
+private:
     cnh::arguments data;
-    std::unique_ptr<ICommandBehavior> iCB; //Abstract class
+    std::unique_ptr<ICommandBehavior> iCB; // Abstract class
 
-    public:
+public:
     explicit CodeNowHere(const cnh::arguments& argStruct);
     ~CodeNowHere(); // Destructor to clean up unique_ptr
     void Controller();
     // Runs the selected command and returns the process exit code (0 = success).
     // Throws std::logic_error when no command was selected.
     int Execute();
-
 };
 #endif

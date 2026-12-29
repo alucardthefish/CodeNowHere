@@ -15,7 +15,7 @@
 #include <set>
 #include <sstream>
 #include <string>
-#include <tuple>
+#include <utility>
 #include <vector>
 
 #include "../headers/Helper.h"
@@ -174,7 +174,7 @@ TEST_P(TemplateValidity, Renders) {
     for (bool withCopyright : {false, true}) {
         SCOPED_TRACE(withCopyright ? "copyright on" : "copyright off");
 
-        // The same data ICommandBehavior::loadArgsToCNHEngine provides, with fixed values
+        // The same data cnh::FileCreator provides, with fixed values
         InjaWrap inja;
         inja.SetValue("cnh_date", "Sun Dec 06 12:00:00 2026");
         inja.SetValue("cnh_file", fileName);
@@ -250,20 +250,12 @@ TEST(TemplateSet, DirectoryContainsTemplates) {
     ASSERT_TRUE(fs::is_directory(dir)) << "template directory not found: " << dir.string();
     const auto templates = listTemplates();
     EXPECT_FALSE(templates.empty()) << "no .tpl files in " << dir.string();
-    // WriteFile falls back to this template for unknown file types
+    // FileCreator falls back to this template for unknown file types
     EXPECT_TRUE(fs::exists(dir / "aaa_unknow.tpl")) << "fallback template aaa_unknow.tpl is missing";
 }
 
 TEST(TemplateSet, NoSuffixMapsToTwoTemplates) {
-    // Temporary allow-list of the duplicates that exist today. CNH-29 ([M2]) makes these
-    // suffixes unique and deletes this list. Any other duplicate fails the test.
-    const std::map<std::string, std::set<std::string>> knownDuplicates = {
-        {"cc", {"c++.tpl", "c.tpl"}},
-        {"m", {"matlab.tpl", "objective-c.tpl"}},
-        {"pl", {"perl.tpl", "prolog.tpl"}},
-    };
-
-    // suffix -> templates declaring it. FindTemplates lower-cases the requested suffix,
+    // suffix -> templates declaring it. FindTemplate lower-cases the requested suffix,
     // so suffixes that differ only in case collide as well.
     std::map<std::string, std::set<std::string>> owners;
     for (const auto& file : listTemplates()) {
@@ -274,23 +266,8 @@ TEST(TemplateSet, NoSuffixMapsToTwoTemplates) {
     }
 
     for (const auto& [suffix, files] : owners) {
-        if (files.size() < 2) {
-            continue;
-        }
-        const auto known = knownDuplicates.find(suffix);
-        if (known != knownDuplicates.end() && known->second == files) {
-            continue;
-        }
-        ADD_FAILURE() << "suffix \"" << suffix << "\" maps to more than one template: " << join(files);
-    }
-
-    // Keep the allow-list honest: once a duplicate is fixed its entry must go
-    for (const auto& [suffix, files] : knownDuplicates) {
-        const auto current = owners.find(suffix);
-        if (current == owners.end() || current->second.size() < 2) {
-            ADD_FAILURE() << "suffix \"" << suffix << "\" is no longer duplicated (" << join(files)
-                          << "): remove it from knownDuplicates";
-        }
+        EXPECT_EQ(1u, files.size())
+            << "suffix \"" << suffix << "\" maps to more than one template: " << join(files);
     }
 }
 
@@ -316,12 +293,25 @@ TEST(ValidateFileName, AcceptsPlainFileNames) {
         {"my_file.test.js", true},
         {"my-file.cpp", true},
         {"Main2.JAVA", true},
+        {".py", true},
+        {"x.h++", true},
+        {"x.c++", true},
+        {"my_file.test.h++", true},
     });
 }
 
 TEST(ValidateFileName, RejectsPathsAndEmptyNames) {
     expectValidation({
         {"../x.py", false},
+        {"..\\x.py", false},
+        {"a/../../x.py", false},
+        {"/tmp/x.py", false},
+        {"C:\\x.py", false},
+        {"C:x.py", false},
+        {"src/foo.cpp", false},
+        {"../x.h++", false},
+        {"a.py\n", false},
+        {"../x\na.py", false}, // each line is checked, not only the last one
         {"a/b.py", false},
         {"a\\b.py", false},
         {"/abs.py", false},
@@ -332,47 +322,88 @@ TEST(ValidateFileName, RejectsPathsAndEmptyNames) {
     });
 }
 
-// These pin today's behaviour, which is surprising. CNH-26 ([M9]) decides and documents
-// the file-name contract; update these expectations there.
-TEST(ValidateFileName, PinsCurrentBehaviourForM9Cases) {
+TEST(ValidateFileName, RejectsNamesOutsideTheNameExtForm) {
     expectValidation({
-        {"Makefile", false},  // extensionless names are rejected
-        {"x.h++", false},     // '+' is rejected, so the h++ suffix of h++.tpl is unreachable
-        {"a.b.c.d", false},   // more than two dots is rejected
+        {"Makefile", false},
+        {"name.", false},
+        {"a.b.c.d", false},
+        {"c++.py", false},
+        {"a.c++.txt", false},
+        {"a.my_ext", false},
+        {"a.b-c.js", false},
+        {"a\xC3\xB1o.py", false},
     });
 }
 
-// ---------------------------------------------------------------------------
-// CnhEngine::FindTemplates
-// ---------------------------------------------------------------------------
-
-std::vector<std::string> foundTemplateNames(std::string_view fileName) {
-    CnhEngine engine;
-    std::vector<std::string> names;
-    for (const auto& found : engine.FindTemplates(fileName)) {
-        names.push_back(std::get<0>(found).filename().string());
+// The message names the rule that was broken (CNH-26).
+TEST(FileNameError, StatesTheRuleThatWasBroken) {
+    const std::vector<std::pair<std::string, std::string>> cases = {
+        {"", "is empty"},
+        {"src/foo.cpp", "path separators"},
+        {"../x.py", "path separators"},
+        {"..\\x.py", "path separators"},
+        {"C:\\x.py", "path separators"},
+        {"C:x.py", "may contain only"},
+        {"my file.py", "may contain only"},
+        {"Makefile", "extension is required"},
+        {"name.", "extension is required"},
+        {"..", "extension is required"},
+        {"a.b.c.d", "too many dots"},
+        {"c++.py", "'+' is only allowed in the extension"},
+        {"a.my_ext", "before the first dot"},
+    };
+    for (const auto& [fileName, rule] : cases) {
+        const std::string error = Helper::fileNameError(fileName);
+        EXPECT_NE(std::string::npos, error.find(rule)) << "file name \"" << fileName << "\": " << error;
     }
-    return names;
+    EXPECT_EQ("", Helper::fileNameError("x.h++"));
 }
 
-TEST(FindTemplates, FindsTemplateForKnownExtension) {
-    EXPECT_EQ(std::vector<std::string>{"python.tpl"}, foundTemplateNames("main.py"));
-    EXPECT_EQ(std::vector<std::string>{"javascript.tpl"}, foundTemplateNames("my_file.test.js"));
+// ---------------------------------------------------------------------------
+// CnhEngine::FindTemplate
+// ---------------------------------------------------------------------------
+
+// The file name of the template for `fileName`, or "" when there is none.
+std::string foundTemplateName(std::string_view fileName) {
+    CnhEngine engine;
+    const auto found = engine.FindTemplate(fileName);
+    return found ? found->filename().string() : "";
 }
 
-TEST(FindTemplates, MatchesExtensionCaseInsensitively) {
-    EXPECT_EQ(std::vector<std::string>{"python.tpl"}, foundTemplateNames("MAIN.PY"));
-    EXPECT_EQ(std::vector<std::string>{"python.tpl"}, foundTemplateNames("Main.Py"));
+TEST(FindTemplate, FindsTemplateForKnownExtension) {
+    EXPECT_EQ("python.tpl", foundTemplateName("main.py"));
+    EXPECT_EQ("javascript.tpl", foundTemplateName("my_file.test.js"));
 }
 
-TEST(FindTemplates, ReturnsEmptyForUnknownExtension) {
-    EXPECT_TRUE(foundTemplateNames("file.nosuchext").empty());
-    EXPECT_TRUE(foundTemplateNames("Makefile").empty());
+TEST(FindTemplate, FindsTemplateForExtensionWithPlus) {
+    EXPECT_EQ("h++.tpl", foundTemplateName("x.h++"));
+    EXPECT_EQ("c++.tpl", foundTemplateName("x.c++"));
 }
 
-TEST(FindTemplates, FindsFallbackTemplate) {
-    // ICommandBehavior::WriteFile uses this name to pick the generic template
-    EXPECT_EQ(std::vector<std::string>{"aaa_unknow.tpl"}, foundTemplateNames("filename.unknown_ext_type"));
+// Suffixes that two languages use belong to one template each (CNH-29).
+TEST(FindTemplate, SharedExtensionsHaveOneTemplate) {
+    EXPECT_EQ("c++.tpl", foundTemplateName("x.cc"));
+    EXPECT_EQ("objective-c.tpl", foundTemplateName("x.m"));
+    EXPECT_EQ("perl.tpl", foundTemplateName("x.pl"));
+
+    EXPECT_EQ("c.tpl", foundTemplateName("x.c"));
+    EXPECT_EQ("matlab.tpl", foundTemplateName("x.mat"));
+    EXPECT_EQ("prolog.tpl", foundTemplateName("x.pro"));
+}
+
+TEST(FindTemplate, MatchesExtensionCaseInsensitively) {
+    EXPECT_EQ("python.tpl", foundTemplateName("MAIN.PY"));
+    EXPECT_EQ("python.tpl", foundTemplateName("Main.Py"));
+}
+
+TEST(FindTemplate, FindsNothingForUnknownExtension) {
+    EXPECT_EQ("", foundTemplateName("file.nosuchext"));
+    EXPECT_EQ("", foundTemplateName("Makefile"));
+}
+
+TEST(FindTemplate, FindsFallbackTemplate) {
+    // cnh::FileCreator uses this name to pick the generic template
+    EXPECT_EQ("aaa_unknow.tpl", foundTemplateName("filename.unknown_ext_type"));
 }
 
 } // namespace

@@ -1,0 +1,5 @@
+# Format-only commits for git blame to skip. GitHub reads this file by itself;
+# locally, run once: git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# Reformat first-party code with clang-format (CNH-36)
+5658ac41e0c6fd6c2bf153e51301d17a4e293e17

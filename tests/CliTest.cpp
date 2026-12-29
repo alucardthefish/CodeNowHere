@@ -61,6 +61,21 @@ TEST(CliParseArguments, BunchOfCommand) {
     EXPECT_EQ(0, parseArgs({"bunchof", "0"}).numFiles);
 }
 
+TEST(CliParseArguments, ForceAndNoPromptInEveryMode) {
+    const std::vector<std::vector<std::string>> commands = {{"this", "a.py"}, {"these", "a.py", "b.py"}, {"bunchof", "2"}};
+    for (std::vector<std::string> argv : commands) {
+        SCOPED_TRACE(argv.front());
+        EXPECT_FALSE(parseArgs(argv).force);
+        EXPECT_FALSE(parseArgs(argv).noPrompt);
+        argv.push_back("--force");
+        EXPECT_TRUE(parseArgs(argv).force);
+        EXPECT_FALSE(parseArgs(argv).noPrompt);
+        argv.push_back("--no-prompt");
+        EXPECT_TRUE(parseArgs(argv).force);
+        EXPECT_TRUE(parseArgs(argv).noPrompt);
+    }
+}
+
 TEST(CliParseArguments, InvalidNumFilesStopsTheRun) {
     for (const std::string text : {"abc", "5abc", "3.5", " 3", "", "99999999999999"}) {
         EXPECT_THROW(parseArgs({"bunchof", text}), cnh::usage_error) << "numfiles '" << text << "'";
@@ -82,6 +97,36 @@ TEST(CliParseArguments, NumFilesErrorNamesTheValue) {
         FAIL() << "expected cnh::usage_error";
     } catch (const cnh::usage_error& e) {
         EXPECT_NE(std::string(e.what()).find("'abc'"), std::string::npos) << e.what();
+    }
+}
+
+TEST(CliParseArguments, NumFilesAboveTheLimitStopsTheRun) {
+    EXPECT_EQ(cnh::DEFAULT_MAX_FILES, parseArgs({"bunchof", "1000"}).numFiles);
+    try {
+        parseArgs({"bunchof", "1001"});
+        FAIL() << "expected cnh::usage_error";
+    } catch (const cnh::usage_error& e) {
+        const std::string message = e.what();
+        EXPECT_NE(message.find("at most 1000 files"), std::string::npos) << message;
+        EXPECT_NE(message.find("--max-files"), std::string::npos) << message;
+    }
+
+    // Without docopt's default the limit is the same
+    const ArgMap partial = {{"bunchof", docopt::value(true)}, {"<numfiles>", docopt::value(std::string("1001"))}};
+    EXPECT_THROW(cnh::parseArguments(partial), cnh::usage_error);
+}
+
+TEST(CliParseArguments, MaxFilesChangesTheLimit) {
+    EXPECT_EQ(1001, parseArgs({"bunchof", "1001", "--max-files=1001"}).numFiles);
+    EXPECT_THROW(parseArgs({"bunchof", "1002", "--max-files=1001"}), cnh::usage_error);
+    EXPECT_THROW(parseArgs({"bunchof", "3", "--max-files=2"}), cnh::usage_error);
+    for (const std::string text : {"abc", "5abc", "-1", "99999999999999"}) {
+        try {
+            parseArgs({"bunchof", "1", "--max-files=" + text});
+            FAIL() << "expected cnh::usage_error for '" << text << "'";
+        } catch (const cnh::usage_error& e) {
+            EXPECT_NE(std::string(e.what()).find("--max-files value '" + text + "'"), std::string::npos) << e.what();
+        }
     }
 }
 

@@ -1,3 +1,15 @@
+# Text files are stored with LF. In the working tree they get the line endings
+# of the platform, except for the files below, which are always LF.
+* text=auto
+
+# A script with CRLF line endings does not run on Linux or macOS, for instance
+# when a Windows checkout is copied into the Docker image.
+*.sh text eol=lf
+
+# Data that cnh reads at run time, installed as it is in the working tree.
+*.tpl text eol=lf
+extdata/** text eol=lf
+
 # Golden files of the end-to-end tests are compared byte for byte after the
 # output is normalised to LF, so they must be checked out with LF on every OS.
 tests/e2e/golden/** text eol=lf

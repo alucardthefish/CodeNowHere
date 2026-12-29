@@ -31,6 +31,6 @@ int CodeNowHere::Execute() {
     if (!iCB) {
         throw std::logic_error("no command selected: expected this, these or bunchof.");
     }
-    iCB->feed(data);
-    return iCB->CreateCode();
+    const auto prompter = cnh::makePrompter(data.force, data.noPrompt);
+    return iCB->CreateCode(data, *prompter);
 }

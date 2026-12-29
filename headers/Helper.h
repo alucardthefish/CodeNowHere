@@ -12,14 +12,13 @@
 #include <iostream>
 #include <fstream>
 #include <optional>
-#include <regex>
 #include <vector>
 
 class Helper {
-    private:
-    Helper();   //Disallow creating an instance
+private:
+    Helper(); // Disallow creating an instance
 
-    public:
+public:
     // Outcome of looking up a resource directory: the directory found (empty when
     // none exists) and a description of every location that was rejected, in order.
     struct ResourceDirLookup {
@@ -40,7 +39,7 @@ class Helper {
                                                const std::vector<std::filesystem::path>& candidates);
     // Error message for a failed lookup, listing every location tried.
     static std::string describeLookupFailure(const std::string& what, const std::string& envName,
-                                        const ResourceDirLookup& lookup);
+                                             const ResourceDirLookup& lookup);
 
     // UTF-8 text of a path, for messages. Never throws, unlike path::string() on
     // Windows for characters outside the active code page.
@@ -50,7 +49,21 @@ class Helper {
     // a UTF-8 character, is unchanged. Use this rather than std::tolower, whose behaviour
     // is undefined for a negative char and depends on the locale.
     static std::string toLowerAscii(std::string text);
+    // True for the ASCII letters and digits, whatever the locale.
+    static bool isAsciiAlnum(char c);
+    // The rule that `fileName` breaks, as text for an error message, or "" when the name
+    // is accepted. The rules are documented in the README ("File names"). They are an
+    // allow-list, and the only thing that keeps cnh from writing outside the current
+    // directory: path separators and drive letters must stay rejected.
+    static std::string fileNameError(const std::string& fileName);
+    // True when fileNameError finds nothing wrong.
     static bool validateFileName(const std::string& fileName);
+    // The rule that `ext`, the --ext value of bunchof, breaks, or "" when it is accepted: a
+    // dot, then only letters, digits, '_', '-' and '+'. Like fileNameError, this keeps path
+    // separators out of the names of the files created.
+    static std::string bunchExtError(const std::string& ext);
+    // True when stdin is an interactive terminal, so that there is someone to answer a prompt.
+    static bool stdinIsTerminal();
     // True when `answer` is y/yes (any case); an empty answer takes `dflt` instead.
     static bool isYes(std::string answer, const std::string& dflt = "");
     // Reads one yes/no answer from `in` (see isYes). Returns nullopt when the
@@ -58,7 +71,7 @@ class Helper {
     static std::optional<bool> questionReceptor(const std::string& dflt = "", std::istream& in = std::cin);
     // Reads lines from `in` into `value` until one is non-empty, asking again on
     // `out` after each empty line. Returns false when the input ends first.
-    static bool readNonEmpty(std::string& value, std::istream& in = std::cin, std::ostream& out = std::cout);
+    static bool readNonEmpty(std::string& value, std::istream& in = std::cin, std::ostream& out = std::cerr);
     // Directory of the legacy extdata files ($CNH_EXTDATA, then the install
     // locations), with a trailing separator. Throws runtime_error if none exists.
     static std::string getDataPath();
@@ -81,8 +94,8 @@ class Helper {
     // sets both outputs (finalCommentChar is "" when there is no closing syntax)
     // when a header is wanted. Returns false, leaving the outputs untouched, when
     // the answer is no or the input ends at any of the prompts.
-    static bool RequireHeaderAssistance(const std::string& fileName, std::string &initCommentChar, std::string &finalCommentChar,
-                                        std::istream& in = std::cin, std::ostream& out = std::cout);
+    static bool RequireHeaderAssistance(const std::string& fileName, std::string& initCommentChar, std::string& finalCommentChar,
+                                        std::istream& in = std::cin, std::ostream& out = std::cerr);
 };
 
 #endif
