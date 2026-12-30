@@ -1,0 +1,281 @@
+// ****************************************************************************
+// File: LegacyGenerator.cpp
+// Author: Sergio Ortiz Paz
+// Created: Mon Feb  3 18:25:35 2020
+// Description: Implement the legacy generator (frozen, see the header)
+// ****************************************************************************
+
+#include "../headers/LegacyGenerator.h"
+#include "../headers/Helper.h"
+#include <algorithm>
+#include <ctime>
+#include <iomanip>
+#include <iostream>
+#include <sstream>
+
+using std::cerr;
+using std::fstream;
+using std::ifstream;
+using std::ios;
+using std::string;
+using std::stringstream;
+
+fstream LegacyGenerator::startUsingFile() {
+    fstream file(fileName, ios::in | ios::out | ios::app);
+    return file;
+}
+
+void LegacyGenerator::CreateProlog() {
+    fstream file = startUsingFile();
+    if (!file.is_open()) {
+        cerr << "cnh: " << fileName << ": cannot open the file\n";
+    } else {
+        string lang = getLang(fileName);
+        if (lang == "html") {
+            file << "<!DOCTYPE html>\n";
+        } else if (lang == "xml") {
+            file << "<?xml version='1.0' encoding='UTF-8'?>\n";
+        } else if (lang == "php") {
+            file << "<?php\n";
+        }
+    }
+    file.close();
+}
+
+void LegacyGenerator::CreateCommentHeader(int headerLength = 110) {
+    fstream file = startUsingFile();
+    if (!file.is_open()) {
+        cerr << "cnh: " << fileName << ": cannot open the file\n";
+    } else {
+        RegisterDateOfCreation();
+        file << comment << " " << nTimesThisString("*", headerLength) << " " << commentClosureOpt << '\n';
+        file << comment << includeHeaderAttribute("File:", fileName, headerLength) << " " << commentClosureOpt << '\n';
+        file << comment << includeHeaderAttribute("Author:", author, headerLength) << " " << commentClosureOpt << '\n';
+        file << comment << includeHeaderAttribute("Created:", dateOfCreation, headerLength) << " " << commentClosureOpt << '\n';
+        if (hasCopyRight) {
+            string text = std::to_string(year);
+            text += " " + author + ". All rights reserved. ";
+            file << comment << includeHeaderAttribute("Copyright (c)", text, headerLength) << " " << commentClosureOpt << '\n';
+        }
+        file << comment << includeHeaderAttribute("Description:", description, headerLength) << " " << commentClosureOpt << '\n';
+        file << comment << " " << nTimesThisString("*", headerLength) << " " << commentClosureOpt << '\n';
+    }
+    file.close();
+}
+
+void LegacyGenerator::CreateMainTemplate() {
+    fstream file = startUsingFile();
+    if (!file.is_open()) {
+        cerr << "cnh: " << fileName << ": cannot open the file\n";
+    } else {
+        ifstream templateFile;
+        string lang = getLang(fileName);
+        string fileOfFunction = Helper::getDataPath();
+        fileOfFunction += lang;
+        fileOfFunction += ".tpl";
+
+        try {
+            templateFile.open(fileOfFunction);
+
+            file << "\n\n";
+
+            while (templateFile) {
+
+                string line = "";
+                std::getline(templateFile, line);
+                Helper::replaceClassName(line, fileName);
+
+                if (line.empty()) {
+                    file << '\n';
+                } else {
+                    file << line << '\n';
+                }
+
+                if (!templateFile) {
+                    break;
+                }
+            }
+        } catch (const ifstream::failure& e) {
+            cerr << "cnh: there was a problem with the extension provider: " << e.what() << '\n';
+        }
+        // RAII: Let ifstream destructor handle file closing automatically
+        // templateFile.close() is not needed; scoping handles cleanup
+    }
+    file.close();
+}
+
+void LegacyGenerator::WriteCodeNow() {
+    CreateProlog();
+    bool fileAllowsComments = comment != "{}";
+    if (fileAllowsComments) {
+        CreateCommentHeader();
+    }
+    CreateMainTemplate();
+}
+
+void LegacyGenerator::RegisterDateOfCreation() {
+    std::time_t now = std::time(nullptr);
+    std::tm* ltm = std::localtime(&now);
+
+    // Safe date formatting using std::put_time
+    std::ostringstream oss;
+    oss << std::put_time(ltm, "%a %b %d %H:%M:%S %Y");
+    dateOfCreation = oss.str();
+
+    // Extract year for copyright
+    year = 1900 + ltm->tm_year;
+}
+
+string LegacyGenerator::getLang(const string& filePath) {
+    // Getting the extension of the file
+    string ext = "." + Helper::getExtension(filePath);
+    ifstream file;
+    string fileOfLanguages = Helper::getDataPath() + "lang.dat";
+    string language = "";
+
+    try {
+        file.open(fileOfLanguages);
+
+        while (file) {
+            string extRead;
+            string commentRead;
+            bool found = false;
+
+            string extensions;
+            std::getline(file, extensions, ':');
+            stringstream extStreams(extensions);
+
+            file >> commentRead;
+            file.get();
+
+            while (std::getline(extStreams, extRead, ' ')) {
+                if (extRead == ext) {
+                    found = true;
+                    language = commentRead;
+                    break;
+                }
+            }
+
+            if (!file || found) {
+                break;
+            }
+        }
+    } catch (const ifstream::failure& e) {
+        cerr << "cnh: there was a problem with the extension provider: " << e.what() << '\n';
+    }
+
+    file.close();
+    return language;
+}
+
+void LegacyGenerator::blowCommentByExtensions(const string& ext) {
+
+    // Parsing the extensions with their corresponding in-line comment syntax
+    ifstream file;
+
+    string fileOfCommentsByExtension = Helper::getDataPath() + "InlineComments.txt";
+
+    try {
+        file.open(fileOfCommentsByExtension);
+        bool extWasFound = false;
+        while (file && !extWasFound) {
+            string extRead;
+            string commentRead;
+            string commentOptRead;
+
+            string extensions;
+            std::getline(file, extensions, ':');
+            stringstream extStreams(extensions);
+
+            file >> commentRead >> commentOptRead;
+            file.get();
+
+            while (std::getline(extStreams, extRead, ' ')) {
+
+                if (ext == extRead) {
+                    comment = commentRead;
+                    commentClosureOpt = commentOptRead;
+                    if (commentOptRead == "{}") {
+                        commentClosureOpt = "";
+                    }
+                    extWasFound = true;
+                    break;
+                }
+            }
+
+            if (!file) {
+                break;
+            }
+        }
+    } catch (const ifstream::failure& e) {
+        cerr << "cnh: there was a problem with the extension provider: " << e.what() << '\n';
+    }
+
+    file.close();
+}
+
+std::string LegacyGenerator::nTimesThisString(const std::string& text, int times) {
+    // Ensure times is non-negative to prevent undefined behavior
+    if (times < 0) {
+        return "";
+    }
+    std::string tmp;
+    for (int i = 0; i < times; ++i) {
+        tmp += text;
+    }
+    return tmp;
+}
+
+std::string LegacyGenerator::includeHeaderAttribute(const std::string& title, const std::string& text, int size) {
+    // Validate size parameter
+    if (size <= 0) {
+        return title;
+    }
+
+    // word variable to store word
+    std::string word;
+
+    // making a string stream
+    std::stringstream iss(text);
+
+    std::string chain = " " + title + " ";
+    std::string space = " ";
+    size_t tmpSize = title.size() + 2;
+    // int tmpSize = chain.size();
+    size_t newLineTmpSize = static_cast<size_t>(size) + comment.size();
+
+    // Read and process each word.
+    while (iss >> word) {
+        tmpSize += (getStringLength(word) + 1);
+        if (tmpSize <= static_cast<size_t>(size)) {
+            chain += word + space;
+        } else {
+            size_t lineLength = tmpSize - getStringLength(word) - 1;
+            size_t numSpaces = (lineLength < static_cast<size_t>(size)) ? (static_cast<size_t>(size) - lineLength) : 0;
+
+            chain += nTimesThisString(space, static_cast<int>(numSpaces));
+            chain += "  " + commentClosureOpt + "\n";
+            std::string newLine = comment + nTimesThisString(space, static_cast<int>(title.size() + 1)) + word + " ";
+            tmpSize = newLine.size();
+            chain += newLine;
+            size = static_cast<int>(newLineTmpSize);
+        }
+    }
+    // Safe cast with bounds checking
+    int spacing = (tmpSize < static_cast<size_t>(size)) ? (size - static_cast<int>(tmpSize) + 1) : 1;
+    chain += nTimesThisString(space, spacing);
+    return chain;
+}
+
+bool LegacyGenerator::isSpecialChar(char letter) {
+    // Compare as unsigned so bytes above 127 count as special whether char is
+    // signed or unsigned.
+    unsigned char byte = static_cast<unsigned char>(letter);
+    return byte < 27 || byte > 127;
+}
+
+size_t LegacyGenerator::getStringLength(const std::string& word) {
+    const auto specialChars = std::count_if(word.begin(), word.end(),
+                                            [this](char letter) { return isSpecialChar(letter); });
+    return word.length() - (static_cast<size_t>(specialChars) / 2);
+}

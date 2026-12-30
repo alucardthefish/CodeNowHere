@@ -23,7 +23,7 @@ TEST(LowerCase, AsciiLettersOnly) {
     EXPECT_EQ("", Helper::toLowerAscii(""));
     EXPECT_EQ("abcxyz", Helper::toLowerAscii("ABCXYZ"));
     EXPECT_EQ("abcxyz", Helper::toLowerAscii("abcxyz"));
-    EXPECT_EQ(".py_3-@[`{", Helper::toLowerAscii(".PY_3-@[`{"));  // neighbours of A-Z and a-z
+    EXPECT_EQ(".py_3-@[`{", Helper::toLowerAscii(".PY_3-@[`{")); // neighbours of A-Z and a-z
 }
 
 TEST(LowerCase, NonAsciiBytesAreUnchanged) {

@@ -18,7 +18,9 @@
 #include <map>
 #include <string>
 #include <iostream>
+#include <algorithm>
 #include <cassert>
+#include <cctype>
 #include <cstddef>
 
 using namespace docopt;
@@ -162,28 +164,35 @@ std::vector<T*> flat_filter(Pattern& pattern) {
 	return ret;
 }
 
+// cnh patch (CNH-30): upstream finds the sections with a std::regex that recurses for every line and
+// character of a section. MSVC limits that depth, and throws error_stack on a usage text as long as cnh's.
+// This finds the same sections line by line: a line that contains the name (in any case), followed by any
+// number of lines that are indented.
 static std::vector<std::string> parse_section(std::string const& name, std::string const& source) {
-	// ECMAScript regex only has "?=" for a non-matching lookahead. In order to make sure we always have
-	// a newline to anchor our matching, we have to avoid matching the final newline of each grouping.
-	// Therefore, our regex is adjusted from the docopt Python one to use ?= to match the newlines before
-	// the following lines, rather than after.
-	std::regex const re_section_pattern {
-		"(?:^|\\n)"  // anchored at a linebreak (or start of string)
-		"("
-		   "[^\\n]*" + name + "[^\\n]*(?=\\n?)" // a line that contains the name
-		   "(?:\\n[ \\t].*?(?=\\n|$))*"         // followed by any number of lines that are indented
-		")",
-		std::regex::icase
+	auto const same_letter = [](char a, char b) {
+		return std::tolower(static_cast<unsigned char>(a)) == std::tolower(static_cast<unsigned char>(b));
 	};
 
 	std::vector<std::string> ret;
-	std::for_each(std::sregex_iterator(source.begin(), source.end(), re_section_pattern),
-		      std::sregex_iterator(),
-		      [&](std::smatch const& match)
-	{
-		ret.push_back(trim(match[1].str()));
-	});
+	bool in_section = false;
+	for (size_t start = 0; start < source.size();) {
+		size_t const end = std::min(source.find('\n', start), source.size());
+		std::string const line = source.substr(start, end - start);
+		start = end + 1;
 
+		if (in_section && !line.empty() && (line[0] == ' ' || line[0] == '\t')) {
+			ret.back() += '\n' + line;
+			continue;
+		}
+		in_section = std::search(line.begin(), line.end(), name.begin(), name.end(), same_letter) != line.end();
+		if (in_section) {
+			ret.push_back(line);
+		}
+	}
+
+	for (auto& section : ret) {
+		section = trim(std::move(section));
+	}
 	return ret;
 }
 

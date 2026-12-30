@@ -12,7 +12,7 @@ For more information on `docopt.cpp`, please see [this page](http://docopt.org/)
 
 This is a very humble project. I am not using any framework to develop this project. However, originally it uses `autotools` for generating the configuration files and the *Makefile* to build and install the project on linux systems but now we changed it to use `cmake` in order to be able to build and install in multiple system platforms. I am learning while doing, so may there be lots of mistakes and errors in designing and coding. I'll be thankful for any recommendation for improving the code.
 
-> This README describes the current `master` branch. The published [v3.0.0 installers](#install-a-released-version-v300) are older: they have no `--crs` option or `CNH_COPYRIGHT` variable, find their templates only as described in that section, and do not report failures through the [exit code](#exit-codes). `cnh --version` prints 3.0.0 for both.
+> This README describes the current `master` branch. The published [v3.0.0 installers](#install-a-released-version-v300) are older: they have no `--crs`, `--force` or `--no-prompt` option or `CNH_COPYRIGHT` variable, find their templates only as described in that section, and do not report failures through the [exit code](#exit-codes). `cnh --version` prints 3.0.0 for both.
 
 ## Install a released version (v3.0.0)
 
@@ -73,13 +73,15 @@ This creates `build/cnh`, or `build\Release\cnh.exe` with Visual Studio. `BUILD_
 
 ### Build with HelpMake (optional)
 
-HelpMake users can build cnh with the `HelpMake.txt` file in this repository. It is community-maintained and not tested by CI. It does not install cnh, build the packages or run the tests: use CMake for those.
+[HelpMake](https://github.com/HelpIndustries/HelpMake) users can build cnh with the `HelpMake.txt` file in this repository. It is community-maintained and not tested by CI. Tested on Windows and Linux, not on macOS. It can also run the unit tests (`hm --test`), but it does not run the end-to-end tests, install cnh or build the packages: use CMake for those.
 
 With `hm` and a C++20 compiler on your `PATH`:
 
 ```bash
 hm -b --config cnh
 ```
+
+With Visual Studio, run it from a Developer Command Prompt and name the compiler: `hm -b --config cnh -C=cl`.
 
 This creates `build/hm/bin/cnh` (`cnh.exe` on Windows) and copies the templates to where cnh looks for them.
 
@@ -105,6 +107,31 @@ To install somewhere else, for example without administrator rights, pass a pref
 cmake --install build --prefix "$HOME/cnh"
 ```
 
+### Installer packages
+
+`cpack` builds an installer from a finished [build](#build). Releases after v3.0.0 will have these installers too. They set no environment variable for the templates, which cnh finds by itself.
+
+```sh
+cd build
+cpack
+```
+
+**Windows** (`cnh-windows-<version>.exe`; building it needs [NSIS](https://nsis.sourceforge.io/)): on the "Install Options" page, choose to add cnh to the `PATH` for all users or for the current user; the default is not to add it. Then open a new terminal. If v3.0.0 is installed, uninstall it first, because it sets `CNH_TEMPLATES` to its own templates.
+
+To install without any questions, run this in a Command Prompt opened as administrator. It adds cnh to the `PATH` for all users. `/D` is optional; it must come last and takes no quotes, even if the folder has spaces:
+
+```bat
+cnh-windows-<version>.exe /S /D=C:\Tools\Code Now Here
+```
+
+**macOS** (`cnh-macos-<version>.pkg`): the package is not signed, so macOS blocks it when you double-click it. Install it from a terminal:
+
+```sh
+sudo installer -pkg cnh-macos-<version>.pkg -target /
+```
+
+It installs `/usr/local/bin/cnh` and `/usr/local/share/cnh`. `/usr/local/bin` is on the default `PATH` of macOS. If your shell setup removed it, link cnh into a folder that is on your `PATH`, for example `ln -s /usr/local/bin/cnh ~/bin/cnh`; cnh still finds its templates.
+
 ## Uninstall
 
 ### A build from source
@@ -125,6 +152,16 @@ Windows, in a PowerShell opened as administrator:
 ```powershell
 Get-Content build\install_manifest.txt | Remove-Item -Verbose
 ```
+
+### Installer packages
+
+* Windows: use Settings > Apps, or run `Uninstall.exe` in the installation folder (`Uninstall.exe /S` asks nothing). It also removes the `PATH` entry that the installer added, and leaves the rest of `PATH` as it is.
+* macOS:
+
+    ```sh
+    sudo rm -r /usr/local/bin/cnh /usr/local/share/cnh
+    sudo pkgutil --forget com.github.alucardthefish.cnh.cli
+    ```
 
 ### The v3.0.0 installers
 
@@ -164,9 +201,9 @@ This is the output of `cnh --help`:
 Code Now Here (CNH).
 
     Usage:
-      cnh this <filename> [-a <author>] [-d <desc>] [--cr | --crs=<holder>]
-      cnh these <filenames>... [-a <author>] [--cr | --crs=<holder>]
-      cnh bunchof <numfiles> [--ext=<fileext>] [-a <author>] [--cr | --crs=<holder>]
+      cnh this <filename> [-a <author>] [-d <desc>] [--cr | --crs=<holder>] [--force] [--no-prompt]
+      cnh these <filenames>... [-a <author>] [--cr | --crs=<holder>] [--force] [--no-prompt]
+      cnh bunchof <numfiles> [--ext=<fileext>] [--max-files=<n>] [-a <author>] [--cr | --crs=<holder>] [--force] [--no-prompt]
       cnh (-h | --help)
       cnh --version
 
@@ -179,11 +216,21 @@ Code Now Here (CNH).
       --cr                            Add copyright line (holder: $CNH_COPYRIGHT or author).
       --crs=<holder>                  Add copyright line for <holder> ({year} = custom line).
       --ext=<fileext>                 File extension [default: .cpp]
+      --max-files=<n>                 Most files bunchof may create [default: 1000]
+      --force                         Replace existing files without asking.
+      --no-prompt                     Never ask: skip existing files (unless --force) and
+                                      leave out the header of unknown file types.
+                                      Automatic when stdin is not a terminal.
+
+    Exit codes:
+      0  Success. A skipped file is not an error.
+      1  One or more files could not be created.
+      2  Usage error: bad arguments, file name or number of files.
 ```
 
-A file name has the form `name.ext`, and the file is created in the current directory: paths (`src/foo.cpp`) and names without an extension (`Makefile`) are rejected. The extension decides which [template](#templates) is used.
+The file is created in the current directory, and its extension decides which [template](#templates) is used. See [File names](#file-names) for the names that are accepted.
 
-If the file already exists, `this` and `these` ask before replacing it. The default answer is no, also when there is no input to read (a script, a closed stdin): the file is then left as it is and reported as `skipped <file> (exists)`, which is not an error. `bunchof` skips files that already exist.
+If the file already exists, `this` and `these` ask before replacing it; the default answer is no. A file that is not replaced is left as it is and reported on stderr as `cnh: skipped <file> (exists)`, which is not an error. `bunchof` skips files that already exist without asking. With `--force`, all three replace them without asking.
 
 ### Examples
 
@@ -254,6 +301,39 @@ If the file already exists, `this` and `these` ask before replacing it. The defa
     cnh bunchof 5 --ext .py
     ```
 
+    `bunchof` creates at most 1000 files. If you ask for more, it creates none and exits with 2. Raise the limit with `--max-files`:
+
+    ```sh
+    cnh bunchof 2500 --ext .py --max-files 2500
+    ```
+
+### File names
+
+`this` and `these` accept names of the form `name.ext` or `name.middle.ext`:
+
+* The file is always created in the current directory. Path separators (`/` and `\`) are rejected on every system, so cnh cannot write anywhere else.
+* An extension is required.
+* A name has at most two dots.
+* `name` may contain the letters A-Z and a-z, digits, `_` and `-`. It may be empty, as in `.py`.
+* `middle` may contain only letters and digits.
+* `ext` may contain letters, digits and `+`.
+
+| Accepted | Rejected | Why |
+|---|---|---|
+| `sample.py` | `src/foo.cpp`, `../x.py`, `C:\x.py` | Contains path separators |
+| `my-file_2.cpp` | `Makefile`, `Dockerfile` | No extension |
+| `app.test.js` | `a.b.c.js` | More than two dots |
+| `x.h++`, `x.c++` | `c++.py` | `+` outside the extension |
+| `Main.JAVA` | `my file.py`, `año.py` | Contains a character that is not allowed |
+
+When a name is rejected, the error says which rule it breaks:
+
+```text
+cnh: src/foo.cpp: not a valid file name: file names must not contain path separators; cnh creates files in the current directory
+```
+
+`bunchof` chooses the names itself. Its `--ext` must start with a dot, followed only by letters, digits, `_`, `-` and `+`.
+
 ### Copyright holder
 
 When the copyright owner is not the author (for example, your employer), pass the holder with `--crs`. `--cr` and `--crs` cannot be used together.
@@ -285,14 +365,29 @@ cnh these MyFileD.py MyFileE.go --cr
 
 In PowerShell, set it with `$env:CNH_COPYRIGHT = "Acme Corp"`.
 
+## Use in scripts
+
+cnh can run from scripts, editors and CI without anyone to answer its questions:
+
+* `--no-prompt`: cnh never reads stdin. Existing files are skipped, and files with an unknown extension are created without a comment header.
+* `--force`: existing files are replaced without asking. It does not answer the question about unknown extensions; add `--no-prompt` for that.
+* When stdin is not an interactive terminal, such as a pipe, a redirected file or `/dev/null`, cnh behaves as if `--no-prompt` were given. `echo y | cnh this a.py` therefore does not replace an existing `a.py`: use `--force`.
+
+Only the output about created files goes to stdout. Errors, warnings, skipped files and questions go to stderr; all but the questions start with `cnh: `.
+
+```sh
+cnh this a.py --force 2> errors.log || echo "cnh failed with exit code $?"
+```
+
 ## Exit codes
 
 | Code | Meaning |
 |---|---|
-| 0 | Success. Also when you answer no to replacing a file, when `bunchof` skips existing files, and for `--help` and `--version`. |
-| 1 | The command line is invalid, the template directory was not found, or at least one file could not be created. |
+| 0 | Success. Also when an existing file is skipped, and for `--help` and `--version`. |
+| 1 | One or more files could not be created, or the template directory was not found. |
+| 2 | Usage error: bad arguments, an invalid file name or `--ext`, or a number of files that is invalid or above the `bunchof` limit. |
 
-Error messages go to stderr. When one file of `these` or `bunchof` fails, the others are still created.
+When one file of `these` or `bunchof` fails, the others are still created. If `these` gets an invalid file name, it exits with 2 after creating the others, even if one of those fails too.
 
 ## Templates
 
@@ -369,7 +464,7 @@ Besides [inja's own functions](https://pantor.github.io/inja/), cnh adds these h
 
 `text` is a string and `width` an integer. A text that is as long as the width or longer is returned unchanged: it is never truncated. A negative width counts as 0. The width is counted in bytes, so a non-ASCII character, such as an accented letter, counts as more than one.
 
-To add or change templates, copy the whole `templates/` folder, edit the copy and set `CNH_TEMPLATES` to it. That directory replaces the installed one, so keep `aaa_unknow.tpl`, which is used for unknown extensions. Give each extension to one template only: if two have the same one, which of them is used is not defined.
+To add or change templates, copy the whole `templates/` folder, edit the copy and set `CNH_TEMPLATES` to it. That directory replaces the installed one, so keep `aaa_unknow.tpl`, which is used for unknown extensions. Give each extension to one template only: if two have the same one, cnh uses the template whose file name comes first in alphabetical order (upper case before lower case).
 
 If the header of a template cannot be used, because it is missing, is not valid JSON or has no `suffix`, cnh prints a warning that names the file, ignores that template and uses the others.
 
@@ -469,7 +564,9 @@ Lines end with `\n` on Linux and macOS and with `\r\n` on Windows, whatever line
 * Yaml
 * Zig
 
-For any other extension, cnh asks whether to add a comment header and which comment characters to use. If you answer no, or there is no input to read, the header is omitted.
+Some languages share an extension, and each extension belongs to one template: `.cc` creates C++, `.m` Objective-C and `.pl` Perl. Use `.c` for C, `.mat` for MATLAB and `.pro` for Prolog.
+
+For any other extension, cnh asks whether to add a comment header and which comment characters to use. If you answer no, or cnh [does not ask](#use-in-scripts), the header is omitted.
 
 # Tests
 
@@ -506,13 +603,22 @@ cnh's own code is compiled with extra warnings (`/W4` on MSVC, `-Wall -Wextra -W
         ```
     * With Visual Studio the executable is at `build/tests/Debug/AllTests.exe`.
 
+### Check the Debian package
+
+The `deb-package` CI job builds the `.deb`, runs `lintian` on it, then installs, runs and removes it in a clean Debian container. To repeat the container check on Linux with Docker, after running `cpack` in `build/`:
+
+```bash
+docker run --rm -v "$PWD/build:/pkg:ro" -v "$PWD/tests/package:/check:ro" \
+  debian:stable-slim bash -c '/check/check_deb.sh /pkg/cnh-linux-*.deb'
+```
+
 ### Usage text in this README
 
 The `Docs.ReadmeUsageMatchesHelp` test fails when the [Usage](#usage) section differs from the output of `cnh --help`. After changing the usage text in `src/cnh_cli.cpp`, copy the new output into the README.
 
 ### End-to-end tests and golden files
 
-The `CliGolden.*` tests run the built `cnh` binary once per case, in a fresh directory under `build/tests/e2e_golden/`, with an empty stdin, a fixed author and the source `templates/`. Each case checks the exit code, then compares the files it creates, its stdout and its stderr with the golden files in `tests/e2e/golden/<case>/`. The creation date and the copyright year are replaced by `<DATE>` and `<YEAR>` before comparing, and Windows line endings by LF. The cases are listed in [`tests/e2e/CliGoldenCases.cmake`](tests/e2e/CliGoldenCases.cmake) and defined in [`tests/e2e/CliGoldenTest.cmake`](tests/e2e/CliGoldenTest.cmake).
+The `CliGolden.*` tests run the built `cnh` binary once per case, in a fresh directory under `build/tests/e2e_golden/`, with a stdin that is not a terminal, a fixed author and the source `templates/`. Each case checks the exit code, then compares the files it creates, its stdout and its stderr with the golden files in `tests/e2e/golden/<case>/`. The creation date and the copyright year are replaced by `<DATE>` and `<YEAR>` before comparing, and Windows line endings by LF. The cases are listed in [`tests/e2e/CliGoldenCases.cmake`](tests/e2e/CliGoldenCases.cmake) and defined in [`tests/e2e/CliGoldenTest.cmake`](tests/e2e/CliGoldenTest.cmake).
 
 * Run only these tests:
     ```bash
@@ -563,6 +669,22 @@ cppcheck --enable=warning,style,performance,portability --std=c++20 --error-exit
 
 * The clang-tidy checks are listed in [.clang-tidy](.clang-tidy). clang-tidy needs the `compile_commands.json` that the configure step writes; nothing has to be built.
 * Fix a finding rather than suppress it. If it is a false positive, suppress that check on that line only, and say why: `// NOLINTNEXTLINE(check-name): reason` for clang-tidy, `// cppcheck-suppress checkId ; reason` for cppcheck.
+
+## Code formatting (clang-format)
+
+First-party C++ code (`Main.cpp`, `src/`, `headers/` and `tests/`) is formatted with [clang-format](https://clang.llvm.org/docs/ClangFormat.html), configured in [.clang-format](.clang-format). The `format` job of the [CI workflow](.github/workflows/ci.yml) fails if a file is not formatted. Vendored code (`third_party/`) and golden files are left as they are.
+
+CI uses clang-format 18, the version packaged for Ubuntu 24.04. Other versions may format differently; `pip install clang-format==18.1.3` installs this one on any system. To format the code, run in the project folder, in Bash (Git Bash on Windows):
+
+```bash
+git ls-files -z ':(glob)Main.cpp' ':(glob)src/*.cpp' ':(glob)headers/*.h' ':(glob)tests/*.cpp' ':(glob)tests/*.h' | xargs -0 clang-format -i
+```
+
+The commit that reformatted the whole code is listed in [.git-blame-ignore-revs](.git-blame-ignore-revs). To make `git blame` skip it, run once in your clone:
+
+```bash
+git config blame.ignoreRevsFile .git-blame-ignore-revs
+```
 
 # Contribution
 

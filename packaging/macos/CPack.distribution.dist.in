@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Replaces CPack's template of the same name. That one does not declare
+     hostArchitectures, without which macOS runs the installer as an Intel
+     program: Apple silicon Macs then need Rosetta to install the package. -->
+<installer-gui-script minSpecVersion="1">
+    <title>@CPACK_PACKAGE_NAME@ @CPACK_PACKAGE_VERSION@</title>
+    <license file="@CPACK_RESOURCE_FILE_LICENSE_NOPATH@"/>
+    <options customize="never" require-scripts="false" hostArchitectures="@CPACK_CNH_HOST_ARCHITECTURES@"/>
+    <domains enable_anywhere="false" enable_currentUserHome="false" enable_localSystem="true"/>
+    <choices-outline>
+        <line choice="cli"/>
+    </choices-outline>
+    <choice id="cli" title="cnh">
+        <pkg-ref id="@CPACK_PRODUCTBUILD_IDENTIFIER@.cli"/>
+    </choice>
+    <pkg-ref id="@CPACK_PRODUCTBUILD_IDENTIFIER@.cli" version="@CPACK_PACKAGE_VERSION@" onConclusion="none">@CPACK_PACKAGE_FILE_NAME@-cli.pkg</pkg-ref>
+</installer-gui-script>

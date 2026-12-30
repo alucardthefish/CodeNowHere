@@ -8,7 +8,6 @@
 
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <sstream>
 #include <string>
 #include <system_error>
@@ -16,6 +15,7 @@
 #include "../headers/BunchFileBehavior.h"
 #include "../headers/ManyFileBehavior.h"
 #include "../headers/OnlyFileBehavior.h"
+#include "../headers/Prompter.h"
 #include "../headers/cnh_structs.h"
 
 #include "gtest/gtest.h"
@@ -51,7 +51,7 @@ protected:
         const auto* info = ::testing::UnitTest::GetInstance()->current_test_info();
         work_ = fs::temp_directory_path() / (std::string("cnh_overwrite_") + info->name());
         std::error_code ec;
-        makeWritable();     // left read-only by an interrupted run
+        makeWritable(); // left read-only by an interrupted run
         fs::remove_all(work_, ec);
         fs::create_directories(work_);
         previousCwd_ = fs::current_path();
@@ -71,19 +71,15 @@ protected:
         fs::permissions(work_ / "a.py", fs::perms::owner_write, fs::perm_options::add, ec);
     }
 
-    // Runs CreateCode with `input` as stdin, capturing what it prints.
+    // Runs CreateCode with `input` as the answers of the user, capturing what it prints.
     int run(ICommandBehavior& behavior, const cnh::arguments& args, const std::string& input) {
-        behavior.feed(args);
         std::istringstream in(input);
-        std::streambuf* const previousIn = std::cin.rdbuf(in.rdbuf());
-        std::cin.clear();
+        const auto prompter = cnh::makePrompter(args.force, args.noPrompt, in);
         ::testing::internal::CaptureStdout();
         ::testing::internal::CaptureStderr();
-        const int rc = behavior.CreateCode();
+        const int rc = behavior.CreateCode(args, *prompter);
         err_ = ::testing::internal::GetCapturedStderr();
         out_ = ::testing::internal::GetCapturedStdout();
-        std::cin.rdbuf(previousIn);
-        std::cin.clear();
         return rc;
     }
 
@@ -104,16 +100,15 @@ TEST_F(OverwriteTest, ThisKeepsTheFileUnlessTheAnswerIsYes) {
         SCOPED_TRACE("input: \"" + input + "\"");
         EXPECT_EQ(0, runThis(input));
         EXPECT_EQ(kOld, readFile("a.py"));
-        EXPECT_TRUE(contains(out_, kPrompt)) << out_;
-        EXPECT_TRUE(contains(out_, "skipped a.py (exists)\n")) << out_;
-        EXPECT_FALSE(contains(out_, "created")) << out_;
-        EXPECT_EQ("", err_);
+        EXPECT_TRUE(contains(err_, kPrompt)) << err_;
+        EXPECT_TRUE(contains(err_, "cnh: skipped a.py (exists)\n")) << err_;
+        EXPECT_EQ("", out_);
     }
 }
 
 TEST_F(OverwriteTest, TheSkippedMessageStartsALineAtEndOfInput) {
     EXPECT_EQ(0, runThis(""));
-    EXPECT_TRUE(contains(out_, kPrompt + "\nskipped a.py (exists)\n")) << out_;
+    EXPECT_TRUE(contains(err_, kPrompt + "\ncnh: skipped a.py (exists)\n")) << err_;
 }
 
 TEST_F(OverwriteTest, ThisReplacesAllTheContentWhenTheAnswerIsYes) {
@@ -122,13 +117,13 @@ TEST_F(OverwriteTest, ThisReplacesAllTheContentWhenTheAnswerIsYes) {
     EXPECT_TRUE(contains(content, "File: a.py")) << content;
     EXPECT_FALSE(contains(content, "old")) << content;
     EXPECT_TRUE(contains(out_, "a.py created!")) << out_;
-    EXPECT_FALSE(contains(out_, "skipped")) << out_;
+    EXPECT_FALSE(contains(err_, "skipped")) << err_;
 }
 
 TEST_F(OverwriteTest, ThisDoesNotAskForANewFile) {
     OnlyFileBehavior behavior;
     EXPECT_EQ(0, run(behavior, cnh::initForOptionThis("new.py", "Joe", "", false), ""));
-    EXPECT_FALSE(contains(out_, kPrompt)) << out_;
+    EXPECT_FALSE(contains(err_, kPrompt)) << err_;
     EXPECT_TRUE(fs::exists("new.py"));
 }
 
@@ -149,9 +144,9 @@ TEST_F(OverwriteTest, TheseDoesNotCountASkippedFileAndIsNotAnError) {
     EXPECT_EQ(0, run(behavior, cnh::initForOptionThese({"a.py", "b.py"}, "Joe", false), "\n"));
     EXPECT_EQ(kOld, readFile("a.py"));
     EXPECT_TRUE(fs::exists("b.py"));
-    EXPECT_TRUE(contains(out_, "skipped a.py (exists)\n")) << out_;
+    EXPECT_TRUE(contains(err_, "cnh: skipped a.py (exists)\n")) << err_;
     EXPECT_TRUE(contains(out_, "Output: 1/2 files were created")) << out_;
-    EXPECT_EQ("", err_);
+    EXPECT_FALSE(contains(out_, "skipped")) << out_;
 }
 
 TEST_F(OverwriteTest, TheseAsksForEveryExistingFile) {
@@ -159,7 +154,7 @@ TEST_F(OverwriteTest, TheseAsksForEveryExistingFile) {
     ManyFileBehavior behavior;
     EXPECT_EQ(0, run(behavior, cnh::initForOptionThese({"a.py", "b.py"}, "Joe", false), "y\n"));
     EXPECT_FALSE(contains(readFile("a.py"), "old"));
-    EXPECT_EQ(kOld, readFile("b.py"));     // the input ended: no
+    EXPECT_EQ(kOld, readFile("b.py")); // the input ended: no
     EXPECT_TRUE(contains(out_, "Output: 1/2 files were created")) << out_;
 }
 
@@ -169,7 +164,70 @@ TEST_F(OverwriteTest, BunchKeepsExistingFilesWithoutAsking) {
     EXPECT_EQ(0, run(behavior, cnh::initForOptionBunch(2, ".py", "Joe", false), "y\n"));
     EXPECT_EQ(kOld, readFile("File1.py"));
     EXPECT_TRUE(fs::exists("File2.py"));
-    EXPECT_FALSE(contains(out_, kPrompt)) << out_;
+    EXPECT_EQ("cnh: skipped File1.py (exists)\n", err_);
+    EXPECT_FALSE(contains(err_, kPrompt)) << err_;
+}
+
+// ------------------------------------------------ --force and --no-prompt (CNH-30)
+
+const std::string kUnread = "y\n#\nn\n"; // answers that must stay unread
+
+TEST_F(OverwriteTest, ForceReplacesInEveryModeWithoutAsking) {
+    writeFile("File1.py", kOld);
+    for (const bool noPrompt : {false, true}) {
+        SCOPED_TRACE(noPrompt);
+        cnh::arguments args = cnh::initForOptionThis("a.py", "Joe", "", false);
+        args.force = true;
+        args.noPrompt = noPrompt;
+        writeFile("a.py", kOld);
+        OnlyFileBehavior only;
+        EXPECT_EQ(0, run(only, args, "n\n"));
+        EXPECT_FALSE(contains(readFile("a.py"), "old"));
+        EXPECT_EQ("", err_);
+
+        args.fileNames = {"a.py"};
+        writeFile("a.py", kOld);
+        ManyFileBehavior many;
+        EXPECT_EQ(0, run(many, args, "n\n"));
+        EXPECT_FALSE(contains(readFile("a.py"), "old"));
+        EXPECT_EQ("", err_);
+
+        args.numFiles = 1;
+        args.bunchExt = ".py";
+        writeFile("File1.py", kOld);
+        BunchFileBehavior bunch;
+        EXPECT_EQ(0, run(bunch, args, "n\n"));
+        EXPECT_FALSE(contains(readFile("File1.py"), "old"));
+        EXPECT_EQ("", err_);
+    }
+}
+
+TEST_F(OverwriteTest, NoPromptSkipsAnExistingFile) {
+    cnh::arguments args = cnh::initForOptionThis("a.py", "Joe", "", false);
+    args.noPrompt = true;
+    OnlyFileBehavior behavior;
+    EXPECT_EQ(0, run(behavior, args, kUnread));
+    EXPECT_EQ(kOld, readFile("a.py"));
+    EXPECT_EQ("", out_);
+    EXPECT_EQ("cnh: skipped a.py (exists)\n", err_);
+}
+
+TEST_F(OverwriteTest, NoPromptLeavesOutTheHeaderOfAnUnknownType) {
+    cnh::arguments args = cnh::initForOptionThis("new.xyz", "Joe", "", false);
+    args.noPrompt = true;
+    args.numFiles = 1;
+    args.bunchExt = ".xyz";
+    OnlyFileBehavior only;
+    EXPECT_EQ(0, run(only, args, kUnread));
+    EXPECT_EQ("", err_);
+    EXPECT_TRUE(fs::exists("new.xyz"));
+    EXPECT_FALSE(contains(readFile("new.xyz"), "Joe"));
+
+    BunchFileBehavior bunch;
+    EXPECT_EQ(0, run(bunch, args, kUnread));
+    EXPECT_EQ("", err_);
+    EXPECT_TRUE(fs::exists("File1.xyz"));
+    EXPECT_FALSE(contains(readFile("File1.xyz"), "Joe"));
 }
 
 } // namespace

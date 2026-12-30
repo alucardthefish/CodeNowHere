@@ -1,1 +1,1 @@
-cnh: bad name: not a valid file name. File name must be in this form 'filename.ext'
+cnh: bad name: not a valid file name: file names may contain only the letters A-Z and a-z, digits, '_', '-', '.' and, in the extension, '+'

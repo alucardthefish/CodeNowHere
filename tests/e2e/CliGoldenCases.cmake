@@ -13,14 +13,21 @@ set(CNH_GOLDEN_CASES
   this_py
   this_desc_cr
   this_crs
+  this_hplusplus
   these_three
   bunchof_go
   bunchof_upper_ext
   unknown_ext_closed_stdin
   existing_file_closed_stdin
+  existing_file_piped_yes
+  existing_file_no_prompt
+  existing_file_force
+  bunchof_existing_file
   parent_templates_ignored
   missing_templates
+  missing_argument
   invalid_numfiles
+  numfiles_above_limit
   invalid_file_name
 )
 
