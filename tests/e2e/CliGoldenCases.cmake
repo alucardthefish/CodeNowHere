@@ -27,6 +27,7 @@ set(CNH_GOLDEN_CASES
   missing_templates
   missing_argument
   invalid_numfiles
+  numfiles_above_limit
   invalid_file_name
 )
 

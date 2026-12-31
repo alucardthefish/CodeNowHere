@@ -16,7 +16,6 @@
 #include <stdexcept>
 #include <string>
 #include <system_error>
-#include <tuple>
 #include <vector>
 
 #include "../headers/cnhengine.h"
@@ -147,19 +146,30 @@ TEST_F(TemplateDiscoveryTest, ReadsStringAndArraySuffixes) {
 
 // The order of fs::directory_iterator is unspecified (CNH-29). C.tpl sorts before a.tpl
 // by character code, but NTFS lists it after, so an unsorted scan fails on Windows too.
-TEST_F(TemplateDiscoveryTest, TemplatesSharingASuffixComeInFileNameOrder) {
+TEST_F(TemplateDiscoveryTest, FirstTemplateInFileNameOrderKeepsASharedSuffix) {
     for (const char* name : {"z.tpl", "b.tpl", "C.tpl", "a.tpl", "y.tpl"}) {
         addTemplate(name, kValidTemplate);
     }
     const ScopedTemplatesDir templates(dir_.string());
 
     CnhEngine engine;
-    std::vector<std::string> names;
-    for (const auto& found : engine.FindTemplates("main.py")) {
-        names.push_back(std::get<0>(found).filename().string());
-    }
+    EXPECT_EQ(dir_ / "C.tpl", engine.FindTemplate("main.py"));
 
+    std::vector<std::string> names;
+    for (const auto& found : CnhEngine::ScanTemplates(dir_)) {
+        names.push_back(found.file.filename().string());
+    }
     EXPECT_EQ((std::vector<std::string>{"C.tpl", "a.tpl", "b.tpl", "y.tpl", "z.tpl"}), names);
+}
+
+TEST_F(TemplateDiscoveryTest, SuffixesAreIndexedInLowerCase) {
+    addTemplate("py.tpl", "!!cnh {\"suffix\":[\"PY\",\"Pyw\"]}\n");
+    const ScopedTemplatesDir templates(dir_.string());
+
+    CnhEngine engine;
+    EXPECT_EQ(dir_ / "py.tpl", engine.FindTemplate("main.py"));
+    EXPECT_EQ(dir_ / "py.tpl", engine.FindTemplate("main.PYW"));
+    EXPECT_EQ(std::nullopt, engine.FindTemplate("main.js"));
 }
 
 TEST_F(TemplateDiscoveryTest, SkipsAHeaderThatIsNotValidJson) {

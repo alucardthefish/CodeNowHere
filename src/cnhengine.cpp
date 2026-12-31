@@ -6,25 +6,20 @@
 #include <fstream>
 #include <sstream>
 #include <system_error>
+#include <utility>
 
 using std::string;
 using std::string_view;
-using std::tuple;
 using std::vector;
 
 namespace {
 
-// The suffixes declared in the header of a template, its first line: "!!cnh", one
+// The suffixes declared in `header`, the first line of a template: "!!cnh", one
 // separator character and a JSON object whose "suffix" is a string or an array of
 // strings. Throws runtime_error with the reason when the header is not usable.
-vector<string> readTemplateSuffixes(const fs::path& file) {
+vector<string> parseTemplateSuffixes(string header) {
     const string marker = "!!cnh";
 
-    std::ifstream in(file);
-    string header;
-    if (!std::getline(in, header)) {
-        throw std::runtime_error("the file is empty or cannot be read");
-    }
     while (!header.empty() && header.back() == '\r') { // CRLF file on Linux or macOS
         header.pop_back();
     }
@@ -61,6 +56,17 @@ vector<string> readTemplateSuffixes(const fs::path& file) {
 }
 
 } // namespace
+
+CnhEngine::CnhEngine(HeaderReader readHeader) : _readHeader(std::move(readHeader)) {}
+
+string CnhEngine::ReadHeaderLine(const fs::path& file) {
+    std::ifstream in(file);
+    string header;
+    if (!std::getline(in, header)) {
+        throw std::runtime_error("the file is empty or cannot be read");
+    }
+    return header;
+}
 
 void CnhEngine::ClearData() {
     _inja.ClearData();
@@ -115,7 +121,8 @@ vector<string> CnhEngine::RenderFile(const string& name) {
     return reply;
 }
 
-vector<CnhEngine::TemplateInfo> CnhEngine::ScanTemplates(const fs::path& templateDir, std::ostream& warnings) {
+vector<CnhEngine::TemplateInfo> CnhEngine::ScanTemplates(const fs::path& templateDir, std::ostream& warnings,
+                                                         const HeaderReader& readHeader) {
     std::error_code ec;
     if (!fs::is_directory(templateDir, ec)) {
         throw std::runtime_error("template directory not found: " + Helper::displayPath(templateDir));
@@ -143,7 +150,7 @@ vector<CnhEngine::TemplateInfo> CnhEngine::ScanTemplates(const fs::path& templat
     vector<TemplateInfo> templates;
     for (const fs::path& file : files) {
         try {
-            templates.push_back({file, readTemplateSuffixes(file)});
+            templates.push_back({file, parseTemplateSuffixes(readHeader(file))});
         } catch (const std::exception& e) {
             // One bad template must not stop the others from being used
             warnings << "cnh: warning: ignoring template '" << Helper::displayPath(file) << "': " << e.what() << '\n';
@@ -152,25 +159,30 @@ vector<CnhEngine::TemplateInfo> CnhEngine::ScanTemplates(const fs::path& templat
     return templates;
 }
 
-vector<tuple<fs::path, string>> CnhEngine::FindTemplates(string_view fileName) {
-    vector<tuple<fs::path, string>> found;
-
-    const string suffix = Helper::getExtension(string(fileName));
-    if (suffix.empty()) {
-        return found;
-    }
-
-    if (!_templates) {
-        _templates = ScanTemplates(Helper::getTemplatePath());
-    }
-    for (const auto& [file, suffixes] : *_templates) {
-        if (std::find(suffixes.begin(), suffixes.end(), suffix) != suffixes.end()) {
-            found.emplace_back(file, "");
+const std::map<string, fs::path>& CnhEngine::templateIndex() {
+    if (!_index) {
+        std::map<string, fs::path> index;
+        for (const auto& [file, suffixes] : ScanTemplates(Helper::getTemplatePath(), std::cerr, _readHeader)) {
+            for (const string& suffix : suffixes) {
+                index.try_emplace(Helper::toLowerAscii(suffix), file); // the first template keeps a shared suffix
+            }
         }
+        _index = std::move(index);
     }
-    return found;
+    return *_index;
+}
+
+std::optional<fs::path> CnhEngine::FindTemplate(string_view fileName) {
+    const string suffix = Helper::getExtension(string(fileName)); // in lower case
+    if (suffix.empty()) {
+        return std::nullopt;
+    }
+
+    const auto& index = templateIndex();
+    const auto found = index.find(suffix);
+    return found != index.end() ? std::optional(found->second) : std::nullopt;
 }
 
 bool CnhEngine::IsFileExtensionTypeSupported(string_view fileName) {
-    return !FindTemplates(fileName).empty();
+    return FindTemplate(fileName).has_value();
 }
