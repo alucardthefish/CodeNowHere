@@ -34,12 +34,12 @@ Dependency: googletest {
     Git: https://github.com/google/googletest.git
     Tag: v1.18.0
     Include: googletest/include
-    Build: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_GMOCK=OFF
+    msvc: Build: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl -DBUILD_GMOCK=OFF
+    gcc: Build: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++ -DBUILD_GMOCK=OFF
+    clang: Build: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DBUILD_GMOCK=OFF
     Build: cmake --build build
-    unix: Link: build/lib/libgtest_main.a
-    unix: Link: build/lib/libgtest.a
-    win: Link: build/lib/libgtest_main.a
-    win: Link: build/lib/libgtest.a
+    Link: build/lib/gtest_main
+    Link: build/lib/gtest
 }
 
 Config: cnh {
